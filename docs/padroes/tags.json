@@ -1,0 +1,49 @@
+{
+  "produtos": [
+    "itens-pessoais",
+    "protecao-pessoal",
+    "consorcio"
+  ],
+  "operacoes": [
+    "cotacao",
+    "emissao",
+    "consulta",
+    "endosso",
+    "cancelamento"
+  ],
+  "tiposEndosso": [
+    "dados-cadastrais",
+    "beneficiario"
+  ],
+  "criticidade": [
+    "@smoke",
+    "@regressao"
+  ],
+  "cenario": [
+    "@positivo",
+    "@negativo"
+  ],
+  "controle": [
+    "@lento",
+    "@quarentena"
+  ],
+  "especiais": [
+    "@login",
+    "@api",
+    "@seed"
+  ],
+  "padroes": [
+    {
+      "nome": "tipo-endosso",
+      "regex": "^@endosso-[a-z0-9-]+$",
+      "formato": "@endosso-<tipo>",
+      "grupo": "endosso"
+    },
+    {
+      "nome": "bug",
+      "regex": "^@bug-\\d+$",
+      "formato": "@bug-<id>",
+      "grupo": "controle"
+    }
+  ]
+}

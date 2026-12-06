@@ -1,0 +1,19 @@
+node_modules/
+
+# Credenciais e sessão: nunca versionar
+.env
+.env.*
+!.env.example
+.auth/
+
+# Resultados
+test-results/
+playwright-report/
+allure-results/
+allure-report/
+blob-report/
+evidencias/
+
+# Gravações do codegen: rascunhos temporários (converter com a skill converter-gravacao)
+gravacoes/*
+!gravacoes/README.md

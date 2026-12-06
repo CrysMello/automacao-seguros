@@ -1,0 +1,34 @@
+# Prepara a máquina do Copilot coding agent (agente na nuvem do GitHub)
+# para ele conseguir rodar os testes deste projeto.
+# Os secrets do agente ficam em: Settings > Environments > "copilot"
+# (BASE_URL, API_URL, CORRETOR_USER, CORRETOR_PASS...).
+# ⚠️ Só funciona se a homologação for acessível pela internet (ver README).
+name: "Copilot Setup Steps"
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+  pull_request:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Instalar navegador (Chromium)
+        run: npx playwright install --with-deps chromium

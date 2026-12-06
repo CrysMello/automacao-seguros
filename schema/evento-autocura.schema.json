@@ -1,0 +1,143 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "EventoAutocura",
+  "description": "Evento sanitizado anexado ao resultado de um teste Playwright.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "versao_schema",
+    "execucao_id",
+    "identidade",
+    "politica_versao",
+    "politica_hash",
+    "modo_politica",
+    "operacao",
+    "componente",
+    "locator_original",
+    "locator_candidato",
+    "resultado",
+    "timestamp",
+    "teste",
+    "projeto",
+    "candidatos_avaliados",
+    "tentativas_fallback"
+  ],
+  "properties": {
+    "versao_schema": {
+      "const": 1
+    },
+    "execucao_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "identidade": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "politica_versao": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "politica_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "modo_politica": {
+      "enum": [
+        "desabilitada",
+        "diagnostica",
+        "permitida"
+      ]
+    },
+    "operacao": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "componente": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "locator_original": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "locator_candidato": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "resultado": {
+      "enum": [
+        "curado",
+        "bloqueado_por_politica",
+        "candidato_sugerido",
+        "candidatos_ambiguos",
+        "sem_candidato",
+        "falha"
+      ]
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    },
+    "teste": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "arquivo",
+        "titulo"
+      ],
+      "properties": {
+        "arquivo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "rastreio": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "regras": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^RN\\d+$"
+              }
+            },
+            "criterios": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^CA\\d+$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "projeto": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "candidatos_avaliados": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tentativas_fallback": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

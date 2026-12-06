@@ -1,0 +1,17 @@
+versao: 1
+operacoes:
+  - id: cotacao
+    modo: diagnostica
+    motivo: "A cotacao envolve apresentacao de premio; candidatos podem ser registrados, mas nao usados."
+  - id: emissao
+    modo: desabilitada
+    motivo: "Emissao e pagamento podem gerar compromisso financeiro e regulatorio; pagamento pertence a este fluxo."
+  - id: consulta
+    modo: permitida
+    motivo: "Operacao de leitura; fallback somente com candidato unico, seguro e registrado."
+  - id: endosso
+    modo: diagnostica
+    motivo: "Endosso altera dados da apolice ou beneficiarios; candidatos nao devem ser usados automaticamente."
+  - id: cancelamento
+    modo: desabilitada
+    motivo: "Cancelamento e irreversivel e nao pode depender de fallback de locator."

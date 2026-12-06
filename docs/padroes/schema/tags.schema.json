@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Taxonomia de tags do projeto",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "produtos",
+    "operacoes",
+    "tiposEndosso",
+    "criticidade",
+    "cenario",
+    "controle",
+    "especiais",
+    "padroes"
+  ],
+  "properties": {
+    "produtos": {
+      "$ref": "#/definitions/identificadores"
+    },
+    "operacoes": {
+      "$ref": "#/definitions/identificadores"
+    },
+    "tiposEndosso": {
+      "$ref": "#/definitions/identificadores"
+    },
+    "criticidade": {
+      "$ref": "#/definitions/tags"
+    },
+    "cenario": {
+      "$ref": "#/definitions/tags"
+    },
+    "controle": {
+      "$ref": "#/definitions/tags"
+    },
+    "especiais": {
+      "$ref": "#/definitions/tags"
+    },
+    "padroes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nome",
+          "regex",
+          "formato",
+          "grupo"
+        ],
+        "properties": {
+          "nome": {
+            "type": "string",
+            "minLength": 1
+          },
+          "regex": {
+            "type": "string",
+            "minLength": 1
+          },
+          "formato": {
+            "type": "string",
+            "minLength": 1
+          },
+          "grupo": {
+            "enum": [
+              "endosso",
+              "controle"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "identificadores": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^@[a-z0-9-]+$"
+      }
+    }
+  }
+}

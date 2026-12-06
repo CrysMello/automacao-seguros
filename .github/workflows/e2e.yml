@@ -1,0 +1,181 @@
+name: E2E Seguros
+
+on:
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1-5'            # 06h UTC = 03h Brasília, seg a sex: regressão completa
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: 'Ambiente'
+        type: choice
+        options: [hml, dev]
+        default: hml
+      login:          { description: 'Login',                   type: boolean, default: false }
+      api:            { description: 'API (regras de cálculo)', type: boolean, default: false }
+      itens_pessoais: { description: 'Itens Pessoais',          type: boolean, default: false }
+      protecao_pessoal: { description: 'Proteção Pessoal',      type: boolean, default: false }
+      consorcio:      { description: 'Consórcio',               type: boolean, default: false }
+      tag:
+        description: 'Tag opcional (ex.: @smoke, @emissao, @endosso-beneficiario)'
+        type: string
+        default: ''
+      evidencias_word:
+        description: 'Gerar evidência em Word (um .docx por teste)'
+        type: boolean
+        default: false
+      qa_nome:
+        description: 'Nome do QA para a evidência (vazio = seu usuário do GitHub)'
+        type: string
+        default: ''
+
+jobs:
+  # ------------------------------------------------------------
+  # JOB 1: decide QUAIS projetos (produtos) vão rodar
+  # ------------------------------------------------------------
+  definir:
+    runs-on: ubuntu-latest
+    outputs:
+      projetos: ${{ steps.lista.outputs.projetos }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }      # necessário para comparar arquivos no PR
+
+      - id: lista
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+          IN_LOGIN: ${{ inputs.login }}
+          IN_API: ${{ inputs.api }}
+          IN_ITENS: ${{ inputs.itens_pessoais }}
+          IN_PROTECAO_PESSOAL: ${{ inputs.protecao_pessoal }}
+          IN_CONSORCIO: ${{ inputs.consorcio }}
+        run: |
+          TODOS=(login api itens-pessoais protecao-pessoal consorcio)
+          P=()
+
+          if [ "$EVENTO" = "workflow_dispatch" ]; then
+            [ "$IN_LOGIN" = "true" ] && P+=(login)
+            [ "$IN_API"   = "true" ] && P+=(api)
+            [ "$IN_ITENS" = "true" ] && P+=(itens-pessoais)
+            [ "$IN_PROTECAO_PESSOAL" = "true" ] && P+=(protecao-pessoal)
+            [ "$IN_CONSORCIO" = "true" ] && P+=(consorcio)
+
+          elif [ "$EVENTO" = "pull_request" ]; then
+            ARQ=$(git diff --name-only "origin/$BASE...HEAD")
+            # Ignora o que não é código de teste: documentação e configuração do Copilot
+            ARQ=$(echo "$ARQ" | grep -vE '^(docs/|\.github/(agents|skills|instructions)/|\.github/copilot-instructions\.md|.*\.md$)' || true)
+            echo "Arquivos relevantes alterados:"; echo "$ARQ"
+
+            # Mudou algo COMUM? Então roda tudo
+            if echo "$ARQ" | grep -qE '^(pages/common/|pages/BasePage|flows/[^/]+\.ts$|flows/produtos/ProdutoStrategy|fixtures/|config/|components/|utils/|data/|api/|reporters/|scripts/|schema/|\.github/workflows/|playwright\.config\.ts|package)'; then
+              P=("${TODOS[@]}")
+            else
+              echo "$ARQ" | grep -q '^tests/login/' && P+=(login)
+              echo "$ARQ" | grep -q '^tests/api/'   && P+=(api)
+              for prod in itens-pessoais protecao-pessoal consorcio; do
+                echo "$ARQ" | grep -q "/$prod/" && P+=("$prod")
+              done
+            fi
+
+          else   # schedule: regressão completa
+            P=("${TODOS[@]}")
+          fi
+
+          JSON=$(printf '%s\n' "${P[@]}" | jq -R . | jq -sc 'map(select(. != "")) | unique')
+          echo "Projetos selecionados: $JSON"
+          echo "projetos=$JSON" >> "$GITHUB_OUTPUT"
+
+  # ------------------------------------------------------------
+  # JOB 2: uma máquina para CADA projeto escolhido, em paralelo
+  # ------------------------------------------------------------
+  testes:
+    needs: definir
+    if: needs.definir.outputs.projetos != '[]'
+    runs-on: ubuntu-latest          # homologação interna? troque por: self-hosted
+    timeout-minutes: 60
+    environment: ${{ inputs.ambiente || 'hml' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        projeto: ${{ fromJson(needs.definir.outputs.projetos) }}
+    env:
+      AMBIENTE: ${{ inputs.ambiente || 'hml' }}
+      BASE_URL: ${{ secrets.BASE_URL }}
+      API_URL: ${{ secrets.API_URL }}
+      CORRETOR_USER: ${{ secrets.CORRETOR_USER }}
+      CORRETOR_PASS: ${{ secrets.CORRETOR_PASS }}
+      DEBITO_BANCO: ${{ secrets.DEBITO_BANCO }}
+      DEBITO_AGENCIA: ${{ secrets.DEBITO_AGENCIA }}
+      DEBITO_AGENCIA_DV: ${{ secrets.DEBITO_AGENCIA_DV }}
+      DEBITO_CONTA: ${{ secrets.DEBITO_CONTA }}
+      DEBITO_CONTA_DV: ${{ secrets.DEBITO_CONTA_DV }}
+      TAG: ${{ inputs.tag }}
+      EVENTO: ${{ github.event_name }}
+      # Evidência em Word: só quando marcada no Run workflow
+      EVIDENCIAS: ${{ inputs.evidencias_word && 'word' || '' }}
+      SQUAD_NOME: ${{ vars.SQUAD_NOME }}
+      QA_NOME: ${{ inputs.qa_nome || github.actor }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Executar ${{ matrix.projeto }}
+        run: |
+          ARGS=(--project="${{ matrix.projeto }}")
+          if [ "$EVENTO" = "pull_request" ]; then
+            # Em PR, os gates de autocura recebem somente os resultados @smoke executados aqui.
+            ARGS+=(--grep @smoke)
+          elif [ -n "$TAG" ]; then
+            ARGS+=(--grep "$TAG")
+          fi
+          npx playwright test "${ARGS[@]}"
+
+      - name: Publicar agregado de autocura (${{ matrix.projeto }})
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autocura-events-${{ matrix.projeto }}
+          path: test-results/autocura-events.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publicar evidências em Word
+        if: always() && env.EVIDENCIAS == 'word'
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-word-${{ matrix.projeto }}
+          path: evidencias/
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: relatorio-${{ matrix.projeto }}
+          path: |
+            playwright-report/
+            test-results/
+            allure-results/
+          retention-days: 14
+
+  validar-autocura:
+    needs: [definir, testes]
+    if: always() && needs.definir.outputs.projetos != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: autocura-events-*
+          path: relatorios-e2e
+      # Agrega somente artifacts deste workflow run; não consulta histórico de execuções.
+      - name: Validar eventos, política e reincidência
+        run: npm run validar:autocura -- relatorios-e2e

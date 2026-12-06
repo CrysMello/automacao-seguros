@@ -1,0 +1,25 @@
+# Verifica se o código segue os padrões do projeto (pastas, tags, rastreio, imports, seletores).
+# Não acessa o sistema: só lê os arquivos (~segundos).
+# Para BLOQUEAR o merge quando falhar: Settings > Branches > Branch protection >
+# "Require status checks to pass" > marque "padroes".
+name: Padrões do projeto
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  padroes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - name: Tipos (TypeScript)
+        run: npm run typecheck
+      - name: Testes do runtime e dos gates de autocura
+        run: npm run test:autocura
+      - name: Contratos (taxonomia, política, schemas e artefatos) + padrões
+        run: npm run verificar
