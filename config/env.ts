@@ -19,7 +19,7 @@ function obrigatoria(nome: string): string {
 
 export const env = {
   ambiente,
-  baseUrl: obrigatoria('BASE_URL'),
+  baseUrl: process.env.BASE_URL,
   apiUrl: process.env.API_URL ?? '',
 };
 

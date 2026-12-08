@@ -2,7 +2,8 @@
   "produtos": [
     "itens-pessoais",
     "protecao-pessoal",
-    "consorcio"
+    "consorcio",
+    "automovel"
   ],
   "operacoes": [
     "cotacao",

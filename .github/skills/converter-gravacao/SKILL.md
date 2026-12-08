@@ -7,7 +7,7 @@ description: Converte código gravado pelo Playwright codegen (npm run gravar ou
 
 ## Entrada
 - Código gravado (arquivo aberto, normalmente em `gravacoes/`, ou colado no chat).
-- **Produto** (`itens-pessoais` | `protecao-pessoal` | `consorcio`) e **operação**
+- **Produto** (`itens-pessoais` | `protecao-pessoal` | `consorcio` | `automovel`) e **operação**
   (`cotacao` | `emissao` | `consulta` | `endosso/<tipo>` | `cancelamento`).
   Se não estiverem claros, PERGUNTE antes de começar.
 - Opcional: os CAs que a gravação cobre (ex.: CA01, CA03).
@@ -25,6 +25,7 @@ description: Converte código gravado pelo Playwright codegen (npm run gravar ou
    `getByRole` > `getByLabel` > `getByTestId`.
 4. **Flow**: encaixe a sequência no flow da operação em `flows/`. Reaproveite métodos; não duplique jornada.
    O que for exclusivo do produto vai na Strategy em `flows/produtos/<produto>/`.
+   Para `automovel`, mantenha o fluxo Tricentis isolado em `flows/produtos/automovel/`, sem integração com a seguradora.
 5. **Spec**: escreva os testes em `tests/<produto>/<operacao>.spec.ts`
    (endosso: `tests/<produto>/endosso/<tipo>.spec.ts`), seguindo `.github/instructions/specs.instructions.md`:
    - `test`/`expect` de `fixtures/test`;

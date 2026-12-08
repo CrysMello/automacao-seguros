@@ -13,6 +13,7 @@
     "test:itens": "playwright test --project=itens-pessoais",
     "test:protecao-pessoal": "playwright test --project=protecao-pessoal",
     "test:consorcio": "playwright test --project=consorcio",
+    "test:automovel": "playwright test --project=automovel",
     "test:cotacao": "playwright test --grep @cotacao",
     "test:emissao": "playwright test --grep @emissao",
     "test:consulta": "playwright test --grep @consulta",

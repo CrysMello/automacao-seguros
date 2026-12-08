@@ -8,6 +8,7 @@ import { SegurosApi } from '../api/SegurosApi';
 import { novoSegurado } from '../data/factories';
 import { Segurado } from '../data/types';
 import { criarContextoAutocura } from '../utils/resilient-locator';
+import { AutomovelCotacaoFlow } from '../flows/produtos/automovel/AutomovelCotacaoFlow';
 
 /**
  * Fixtures: o teste recebe pronto o que precisa, sem "new" e sem setup repetido.
@@ -21,6 +22,7 @@ type Fixtures = {
   cancelamento: CancelamentoFlow;
   segurado: Segurado;
   api: SegurosApi;
+  automovel: AutomovelCotacaoFlow;
 };
 
 type WorkerFixtures = {
@@ -63,6 +65,10 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     const api = await SegurosApi.autenticado('corretor');
     await use(api);
     await api.dispose();
+  },
+
+  automovel: async ({ page }, use) => {
+    await use(new AutomovelCotacaoFlow(page));
   },
 });
 

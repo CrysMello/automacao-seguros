@@ -4,7 +4,7 @@ applyTo: "tests/**/*.spec.ts"
 # Regras para specs
 
 - Importe `test` e `expect` de `fixtures/test` (caminho relativo), nunca de `@playwright/test`.
-- Use as fixtures `cotacao`, `emissao`, `consulta`, `endosso`, `cancelamento`, `segurado`, `api`.
+- Use as fixtures `cotacao`, `emissao`, `consulta`, `endosso`, `cancelamento`, `segurado`, `api`; para o demo Tricentis, use somente `automovel`.
 - Nada de seletores ou ações de página aqui. Se faltar uma ação, crie no flow/page correspondente.
 - Modelo:
 

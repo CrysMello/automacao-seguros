@@ -5,13 +5,15 @@
 ## 1. Objetivo e escopo
 
 Este documento descreve a arquitetura-alvo da automação de testes E2E e de API dos produtos de seguros.
-A tabela mostra operações planejadas, não automações concluídas.
+A tabela descreve o escopo por produto; o status e a rastreabilidade de cada critério ficam nos arquivos
+de regras de negócio.
 
 | Produto | Operações planejadas |
 |---|---|
 | Itens Pessoais | Cotação, Emissão, Consulta, Endosso (dados cadastrais), Cancelamento |
 | Proteção Pessoal | Cotação, Emissão, Consulta, Endosso (dados cadastrais), Cancelamento |
 | Consórcio | Cotação, Emissão, Consulta, Endosso (dados cadastrais, beneficiário), Cancelamento |
+| Automóvel (demonstração Tricentis) | Preencher dados do veículo e avançar para dados do segurado |
 
 **Importante:** diretórios, arquivos ou specs de estrutura não comprovam que um fluxo esteja
 implementado e validado contra a aplicação. `npm run verificar` checa padrões e rastreabilidade do
@@ -100,6 +102,9 @@ Apoio: `api/` (pré-condições e regras via backend), `data/` (massa), `config/
 | Flow | Encadear pages, criar `test.step` | Fazer `expect` de regra de negócio |
 | Strategy | Preencher as telas exclusivas do produto | Conter a jornada comum |
 | Page | Seletores e ações de UMA tela | Conhecer outras telas ou regras de negócio |
+
+O projeto `automovel` é uma exceção isolada para o site público de demonstração Tricentis: não usa a API,
+autenticação ou Strategies dos produtos de seguros, e encerra após avançar da etapa `Enter Vehicle Data`.
 
 ## 4. Estrutura de pastas
 

@@ -29,6 +29,23 @@ export interface ItemSegurado {
   valor: number;
 }
 
+export interface DadosVeiculoAutomovel {
+  marca: string;
+  modelo: string;
+  cilindradaCcm: string;
+  potenciaKw: string;
+  dataFabricacao: string;
+  quantidadeAssentos: string;
+  direcaoVolanteDireito: 'Yes' | 'No';
+  quantidadeAssentosMotocicleta: string;
+  tipoCombustivel: string;
+  cargaKg: string;
+  pesoTotalKg: string;
+  precoLista: string;
+  placa: string;
+  quilometragemAnual: string;
+}
+
 export interface DadosSaude {
   pesoKg: number;
   alturaCm: number;

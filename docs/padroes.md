@@ -11,7 +11,7 @@
 | Flow | `<Operacao>Flow.ts` | `EndossoFlow.ts` |
 | Strategy | `<Produto>Strategy.ts` | `ConsorcioStrategy.ts` |
 
-Pastas de produto: `itens-pessoais`, `protecao-pessoal`, `consorcio` (minúsculas, com hífen).
+Pastas de produto: `itens-pessoais`, `protecao-pessoal`, `consorcio` e `automovel` (minúsculas, com hífen).
 
 ## Nome dos testes
 
@@ -25,7 +25,7 @@ CT03 - recusa item acima do valor máximo
 <!-- BEGIN GENERATED TAGS -->
 | Dimensão | Tags | Onde colocar |
 |---|---|---|
-| Produto | `@itens-pessoais` `@protecao-pessoal` `@consorcio` | `describe` |
+| Produto | `@itens-pessoais` `@protecao-pessoal` `@consorcio` `@automovel` | `describe` |
 | Operação | `@cotacao` `@emissao` `@consulta` `@endosso` `@cancelamento` | `describe` |
 | Tipo de endosso | `@endosso-dados-cadastrais` `@endosso-beneficiario` | `describe` |
 | Criticidade | `@smoke` `@regressao` | `test` (obrigatório, um dos dois) |

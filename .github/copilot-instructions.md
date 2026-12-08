@@ -2,6 +2,7 @@
 
 Responda em português do Brasil. Este repositório automatiza testes E2E e de API dos seguros
 **Itens Pessoais**, **Proteção Pessoal** e **Consórcio** (cotação, emissão, consulta, endosso, cancelamento).
+Há também um fluxo isolado para a demonstração Tricentis de automóvel, sem integração com a seguradora.
 Arquitetura completa: `docs/arquitetura.md`. Convenções: `docs/padroes.md`. Decisões: `docs/adr/`.
 
 ## Camadas (obrigatório respeitar)
@@ -9,6 +10,7 @@ Arquitetura completa: `docs/arquitetura.md`. Convenções: `docs/padroes.md`. De
 - `fixtures/test.ts`: importe `test` e `expect` DAQUI (nunca de `@playwright/test`) nos specs.
 - `flows/<Operacao>Flow.ts`: sequência de telas, comum a todos os produtos. Sem regra de negócio.
 - `flows/produtos/<produto>/<Produto>Strategy.ts`: só o que é exclusivo do produto.
+- Exceção: `automovel` usa um flow próprio isolado para o site de demonstração; não usa a `SegurosApi`.
 - `pages/common/` (telas compartilhadas) e `pages/produtos/<produto>/` (telas exclusivas): seletores e ações de UMA tela.
 - `components/`: widgets repetidos.
 - `api/SegurosApi.ts`: pré-condições (`emitirApolice`) e regras de cálculo.

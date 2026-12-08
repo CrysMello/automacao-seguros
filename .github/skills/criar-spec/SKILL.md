@@ -21,6 +21,7 @@ Caminho do arquivo de regras, ex.: `docs/regras-negocio/consorcio/endosso/benefi
    - tags do describe (`@<produto>`, `@<operacao>`) e do teste (`@smoke`/`@regressao`, `@positivo`/`@negativo`);
    - `annotation: rastreio('RNxx', 'CAxx')`;
    - massa via `data/factories`; limites via `REGRAS`; pré-condição de apólice via `api.emitirApolice()`.
+   - Exceção: para `automovel`, use `novoVeiculoAutomovel()` e a fixture `automovel`; não use `SegurosApi` ou autenticação da seguradora.
 6. Rode `npm run typecheck` e corrija erros.
 7. Rode `npm run verificar` e corrija TODOS os erros apontados (repita até zerar).
 8. Rode `npx playwright test <arquivo> --list` para conferir nomes e tags.

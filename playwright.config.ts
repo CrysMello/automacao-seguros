@@ -70,5 +70,12 @@ export default defineConfig({
       dependencies: ['setup'],
       use: { storageState: authFile('corretor') },
     },
+
+    // Aplicação de demonstração externa; sem autenticação da seguradora.
+    {
+      name: 'automovel',
+      testMatch: /automovel\/.*\.spec\.ts/,
+      use: { baseURL: 'https://sampleapp.tricentis.com/101/' },
+    },
   ],
 });

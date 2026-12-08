@@ -1,7 +1,12 @@
 # Automação de Seguros: Playwright + TypeScript + GitHub Copilot
 
-Projeto em desenvolvimento para estruturar e automatizar testes E2E e de API dos seguros
-**Itens Pessoais**, **Proteção Pessoal** e **Consórcio**: cotação, emissão, consulta, endosso e cancelamento.
+Este repositório contém exemplos fictícios de automação para **Itens Pessoais**, **Proteção Pessoal** e
+**Consórcio**. Esses fluxos ilustram a arquitetura e não estão conectados a uma seguradora nem a um
+ambiente real de homologação.
+
+O fluxo executável de **Automóvel** automatiza a primeira etapa de cotação no app público de demonstração
+da Tricentis: preenche `Enter Vehicle Data` com Ford e avança em `Next`. Esse app também não é um ambiente
+de homologação de uma seguradora.
 
 📘 Documentação: [arquitetura](docs/arquitetura.md) · [padrões](docs/padroes.md) · [decisões (ADR)](docs/adr/) · [regras de negócio](docs/regras-negocio/)
 
@@ -20,7 +25,7 @@ flowchart TB
     COMP["components/<br/>widgets compartilhados"]
     DATA["data/<br/>factories · pagamento · planos"]
     API["api/SegurosApi.ts<br/>pré-condições e regras via API"]
-    APP(["Sistema de seguros<br/>homologação"])
+    APP(["Aplicação de teste<br/>ou demonstração"])
 
     DOC -. "rastreio RN/CA" .-> SPEC
     SPEC --> FIX
@@ -102,20 +107,25 @@ Detalhes de cada camada: [docs/arquitetura.md](docs/arquitetura.md).
 ```bash
 npm install
 npx playwright install chromium
-cp .env.example .env.hml      # preencha URL, credenciais e conta de débito de TESTE (não versionar)
 npm run typecheck
 npm run verificar              # confere os padrões do projeto (pastas, tags, rastreio...)
-npm run listar                 # lista os testes sem rodar
-npm run test:smoke
+npm run listar                 # lista os testes sem rodar; não exige BASE_URL
+npx playwright test --project=automovel --grep @cotacao
 ```
 
-Trocar de ambiente: `AMBIENTE=dev npm test` (lê `.env.dev`).
+Os specs dos outros produtos são exemplos e não devem ser tratados como testes E2E funcionais de uma
+seguradora. Para executá-los contra um sistema real, seria necessário implementar e configurar um ambiente
+de teste autorizado.
+
+No GitHub Actions, o workflow E2E não roda em pull requests nem por agendamento. Para executar o exemplo
+de Automóvel, inicie-o manualmente em **Actions** e marque **Automóvel (Tricentis)**.
 
 ## 2. Como rodar o que você precisa
 
 ```bash
 npx playwright test --project=consorcio                               # um produto
 npx playwright test --project=consorcio --project=protecao-pessoal --grep @emissao   # 2 produtos, só emissão
+npx playwright test --project=automovel --grep @cotacao               # demo pública Tricentis; termina no Next
 npx playwright test --grep @endosso                                   # endosso de todos
 npx playwright test --project=consorcio --grep @endosso-beneficiario  # um tipo de endosso
 npx playwright test tests/itens-pessoais/cotacao.spec.ts -g CT03      # um caso

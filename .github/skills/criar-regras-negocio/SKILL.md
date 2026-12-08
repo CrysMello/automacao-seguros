@@ -11,7 +11,7 @@ User story, texto do PO, documento de negócio ou descrição do usuário. Pergu
 ## Passos
 1. Determine o caminho: `docs/regras-negocio/<produto>/<operacao>.md`
    (endosso com tipo: `docs/regras-negocio/<produto>/endosso/<tipo>.md`).
-   Produtos: `itens-pessoais`, `protecao-pessoal`, `consorcio`.
+   Produtos: `itens-pessoais`, `protecao-pessoal`, `consorcio`; `automovel` é uma demonstração isolada do Tricentis.
 2. Copie a estrutura de `docs/regras-negocio/_modelo.md`.
 3. Escreva cada regra como **RNxx**, objetiva e verificável (com valores, limites e mensagens exatas).
 4. Para cada regra, derive critérios de aceite **CAxx** aplicando técnicas de teste:
