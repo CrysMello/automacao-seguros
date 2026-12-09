@@ -4,9 +4,11 @@ Este repositório contém exemplos fictícios de automação para **Itens Pessoa
 **Consórcio**. Esses fluxos ilustram a arquitetura e não estão conectados a uma seguradora nem a um
 ambiente real de homologação.
 
-O fluxo executável de **Automóvel** automatiza a primeira etapa de cotação no app público de demonstração
-da Tricentis: preenche `Enter Vehicle Data` com Ford e avança em `Next`. Esse app também não é um ambiente
-de homologação de uma seguradora.
+O fluxo executável de **Automóvel** automatiza `Enter Vehicle Data`, `Enter Insurant Data`,
+`Enter Product Data` e `Select Price Option` no app público de demonstração da Tricentis: preenche dados
+sintéticos, seleciona `Silver`, preenche `Send Quote` com dados sintéticos e clica em `Send` para validar
+a confirmação. A senha é gerada aleatoriamente apenas durante o teste e não é salva nem registrada.
+Esse app não é um ambiente de homologação de uma seguradora.
 
 📘 Documentação: [arquitetura](docs/arquitetura.md) · [padrões](docs/padroes.md) · [decisões (ADR)](docs/adr/) · [regras de negócio](docs/regras-negocio/)
 
@@ -125,7 +127,7 @@ de Automóvel, inicie-o manualmente em **Actions** e marque **Automóvel (Tricen
 ```bash
 npx playwright test --project=consorcio                               # um produto
 npx playwright test --project=consorcio --project=protecao-pessoal --grep @emissao   # 2 produtos, só emissão
-npx playwright test --project=automovel --grep @cotacao               # demo pública Tricentis; termina no Next
+npx playwright test --project=automovel --grep @cotacao               # demo Tricentis; envia com dados sintéticos
 npx playwright test --grep @endosso                                   # endosso de todos
 npx playwright test --project=consorcio --grep @endosso-beneficiario  # um tipo de endosso
 npx playwright test tests/itens-pessoais/cotacao.spec.ts -g CT03      # um caso

@@ -46,6 +46,42 @@ export interface DadosVeiculoAutomovel {
   quilometragemAnual: string;
 }
 
+export type HobbyAutomovel = 'Speeding' | 'BungeeJumping' | 'CliffDiving' | 'Skydiving' | 'Other';
+
+export interface DadosSeguradoAutomovel {
+  primeiroNome: string;
+  sobrenome: string;
+  dataNascimento: string;
+  genero: 'Male' | 'Female';
+  endereco: string;
+  pais: string;
+  cep: string;
+  cidade: string;
+  ocupacao: 'Employee' | 'Public Official' | 'Farmer' | 'Unemployed' | 'Selfemployed';
+  hobby: HobbyAutomovel;
+  site: string;
+}
+
+export interface DadosProdutoAutomovel {
+  dataInicio: string;
+  somaSegurada: string;
+  classificacaoBonus: string;
+  seguroDanos: 'No Coverage' | 'Partial Coverage' | 'Full Coverage';
+  protecaoEuropa: boolean;
+  defesaJuridica: boolean;
+  carroReserva: 'Yes' | 'No';
+}
+
+export interface DadosEnvioCotacaoAutomovel {
+  email: string;
+  telefone: string;
+  usuario: string;
+  senha: string;
+  comentarios: string;
+}
+
+export type OpcaoPrecoAutomovel = 'Silver' | 'Gold' | 'Platinum' | 'Ultimate';
+
 export interface DadosSaude {
   pesoKg: number;
   alturaCm: number;

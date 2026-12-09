@@ -13,7 +13,7 @@ de regras de negócio.
 | Itens Pessoais | Cotação, Emissão, Consulta, Endosso (dados cadastrais), Cancelamento |
 | Proteção Pessoal | Cotação, Emissão, Consulta, Endosso (dados cadastrais), Cancelamento |
 | Consórcio | Cotação, Emissão, Consulta, Endosso (dados cadastrais, beneficiário), Cancelamento |
-| Automóvel (demonstração Tricentis) | Preencher dados do veículo e avançar para dados do segurado |
+| Automóvel (demonstração Tricentis) | Preencher veículo, segurado, produto e envio; selecionar preço e submeter a cotação |
 
 **Importante:** diretórios, arquivos ou specs de estrutura não comprovam que um fluxo esteja
 implementado e validado contra a aplicação. `npm run verificar` checa padrões e rastreabilidade do
@@ -104,7 +104,8 @@ Apoio: `api/` (pré-condições e regras via backend), `data/` (massa), `config/
 | Page | Seletores e ações de UMA tela | Conhecer outras telas ou regras de negócio |
 
 O projeto `automovel` é uma exceção isolada para o site público de demonstração Tricentis: não usa a API,
-autenticação ou Strategies dos produtos de seguros, e encerra após avançar da etapa `Enter Vehicle Data`.
+autenticação ou Strategies dos produtos de seguros. O fluxo usa dados sintéticos, gera uma senha aleatória
+apenas em memória e clica em `Send`; traces ficam desativados nesse spec para não registrar esse valor.
 
 ## 4. Estrutura de pastas
 

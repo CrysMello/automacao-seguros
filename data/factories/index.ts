@@ -64,5 +64,10 @@ export function novoBeneficiario(overrides: Partial<Beneficiario> = {}): Benefic
 }
 
 export { pagamento } from './pagamento';
-export { novoVeiculoAutomovel } from './automovel';
+export {
+  novoEnvioCotacaoAutomovel,
+  novoProdutoAutomovel,
+  novoSeguradoAutomovel,
+  novoVeiculoAutomovel,
+} from './automovel';
 export { gerarCpf, gerarCnpj, validarCpf } from './documentos';

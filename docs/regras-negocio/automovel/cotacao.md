@@ -2,15 +2,15 @@
 
 > Spec correspondente: `tests/automovel/cotacao.spec.ts`
 > Fonte: https://sampleapp.tricentis.com/101/app.php#
-> Escopo: preencher `Enter Vehicle Data` e clicar em `Next`; não preenche dados do segurado nem envia a cotação.
+> Escopo: preencher `Enter Vehicle Data`, `Enter Insurant Data` e `Enter Product Data`; selecionar `Silver`, preencher os dados sintéticos de envio e clicar em `Send`.
 
 ## Regras de negócio
-- **RN01** - A aba `Enter Vehicle Data` deve permitir preencher os dados sintéticos do veículo, incluindo a marca Ford.
+- **RN01** - A demonstração de cotação deve permitir preencher dados sintéticos do veículo (incluindo Ford), do segurado, do produto e de envio; selecionar `Silver`, clicar em `Send` e exibir a confirmação `Sending e-mail success!`.
 
 ## Critérios de aceite
 | ID | Regra | Cenário (Dado / Quando) | Resultado esperado (Então) | Tipo | Automatizado |
 |----|-------|-------------------------|----------------------------|------|--------------|
-| CA01 | RN01 | Dado que a aba `Enter Vehicle Data` está aberta, quando os campos são preenchidos com valores sintéticos e Ford é selecionado. | Os valores informados permanecem nos campos e a aplicação avança para `Enter Insurant Data` ao clicar em `Next`. | positivo | ✅ CT01 |
+| CA01 | RN01 | Dado que os dados sintéticos de veículo, segurado e produto foram preenchidos, com Ford selecionado. | Ao selecionar `Silver`, preencher os dados sintéticos de envio e clicar em `Send`, a aplicação exibe `Sending e-mail success!`. | positivo | ✅ CT01 |
 
 ## Fora do escopo da automação
-- Preencher dados do segurado ou das etapas seguintes, calcular preço ou enviar uma proposta.
+- Etapas posteriores à confirmação do envio.
