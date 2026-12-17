@@ -21,7 +21,8 @@
         "required": [
           "id",
           "modo",
-          "motivo"
+          "motivo",
+          "healer"
         ],
         "properties": {
           "id": {
@@ -38,6 +39,27 @@
           "motivo": {
             "type": "string",
             "minLength": 12
+          },
+          "healer": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "permissao",
+              "motivo"
+            ],
+            "properties": {
+              "permissao": {
+                "enum": [
+                  "desabilitada",
+                  "diagnostica",
+                  "permitida"
+                ]
+              },
+              "motivo": {
+                "type": "string",
+                "minLength": 12
+              }
+            }
           }
         }
       }

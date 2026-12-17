@@ -14,6 +14,18 @@ O agente customizado `playwright-test-healer`, em `.github/agents/playwright-tes
 - `.vscode/mcp.json` ja configura o servidor `playwright-test`; o agente existente recebeu uma lista explicita e limitada de ferramentas para leitura/pesquisa, edicao, depuracao e execucao de testes.
 - O front matter segue os campos documentados para agentes customizados do VS Code. A configuracao preserva as instrucoes de negocio do projeto; a disponibilidade visual do agente no seletor do VS Code deve ser confirmada pela equipe ao usar o workspace.
 
+### Permissao separada do agente
+
+A politica canonica define `healer.permissao` independentemente do `modo` do runtime. Ela orienta o agente customizado, mas nao e uma barreira tecnica contra edicoes locais; a validacao de patches em PR pertence a uma fase posterior. `permitida` autoriza somente propor um patch para revisao humana, sem criar ou mesclar PR.
+
+| Operacao | Permissao do Healer | Limite |
+|---|---|---|
+| Cotacao | `diagnostica` | Analise e recomendacao, sem editar codigo. |
+| Consulta | `permitida` | Pode propor patch em `pages/`, sujeito a revisao humana. |
+| Endosso | `diagnostica` | Analise e recomendacao, sem editar codigo. |
+| Emissao | `desabilitada` | Nao propor patch. Pagamento herda esta permissao. |
+| Cancelamento | `desabilitada` | Nao propor patch. |
+
 ## Pergunta inicial: "O self-healing vai utilizar tokens?"
 
 **O self-healing atualmente implementado nao chama um modelo de IA e, portanto, nao consome tokens de IA.** Ela usa verificacoes deterministicas do Playwright para testar locators que ja foram declarados no codigo. Essas verificacoes nao fazem uma chamada ao Copilot, OpenAI ou outro provedor de modelos.

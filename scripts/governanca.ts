@@ -18,7 +18,15 @@ export type TaxonomiaTags = {
 
 export type PoliticaOperacoes = {
   versao: number;
-  operacoes: { id: string; modo: 'desabilitada' | 'diagnostica' | 'permitida'; motivo: string }[];
+  operacoes: {
+    id: string;
+    modo: 'desabilitada' | 'diagnostica' | 'permitida';
+    motivo: string;
+    healer: {
+      permissao: 'desabilitada' | 'diagnostica' | 'permitida';
+      motivo: string;
+    };
+  }[];
 };
 
 export type Governanca = {
@@ -266,6 +274,11 @@ export function renderizarPoliticaTS(politica: PoliticaOperacoes): string {
     operacoes: operacoes.map(({ id, modo, motivo }) => ({ id, modo, motivo })),
   });
   const hash = createHash('sha256').update(canonica, 'utf8').digest('hex');
+  const canonicaHealer = JSON.stringify({
+    versao: politica.versao,
+    operacoes: operacoes.map(({ id, healer }) => ({ id, permissao: healer.permissao, motivo: healer.motivo })),
+  });
+  const hashHealer = createHash('sha256').update(canonicaHealer, 'utf8').digest('hex');
   const linhas = [
     '// Gerado por scripts/gerar-governanca.ts; nao edite manualmente.',
     'export const POLITICA_SELF_HEALING = {',
@@ -283,6 +296,22 @@ export function renderizarPoliticaTS(politica: PoliticaOperacoes): string {
     'export type OperacaoSelfHealing = keyof typeof POLITICA_SELF_HEALING.operacoes;',
     'export type ModoSelfHealing = typeof POLITICA_SELF_HEALING.operacoes[OperacaoSelfHealing]["modo"];',
     `export const POLITICA_SELF_HEALING_HASH = ${JSON.stringify(`sha256:${hash}`)};`,
+    '',
+    'export const POLITICA_HEALER = {',
+    `  versao: ${politica.versao},`,
+    '  operacoes: {',
+    ...operacoes.flatMap(({ id, healer }) => [
+      `    ${JSON.stringify(id)}: {`,
+      `      permissao: ${JSON.stringify(healer.permissao)},`,
+      `      motivo: ${JSON.stringify(healer.motivo)},`,
+      '    },',
+    ]),
+    '  },',
+    '} as const;',
+    '',
+    'export type OperacaoHealer = keyof typeof POLITICA_HEALER.operacoes;',
+    'export type PermissaoHealer = typeof POLITICA_HEALER.operacoes[OperacaoHealer]["permissao"];',
+    `export const POLITICA_HEALER_HASH = ${JSON.stringify(`sha256:${hashHealer}`)};`,
     '',
   ];
   return linhas.join('\n');

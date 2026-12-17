@@ -67,6 +67,23 @@ test('npm run verificar rejeita YAML inválido da política', () => {
   }
 });
 
+test('npm run verificar exige permissão explícita do Healer na política', () => {
+  const workspace = criarWorkspaceTemporario();
+  try {
+    fs.writeFileSync(
+      path.join(workspace, 'docs', 'governanca', 'operacoes-criticas.yaml'),
+      'versao: 1\noperacoes:\n  - id: cotacao\n    modo: diagnostica\n    motivo: politica de teste sem permissao do Healer\n',
+    );
+
+    const resultado = executarVerificar(workspace);
+
+    assert.notEqual(resultado.status, 0, resultado.saida);
+    assert.match(resultado.saida, /healer/);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
 test('npm run verificar rejeita artefato gerado desatualizado', () => {
   const workspace = criarWorkspaceTemporario();
   try {
@@ -76,6 +93,20 @@ test('npm run verificar rejeita artefato gerado desatualizado', () => {
 
     assert.notEqual(resultado.status, 0, resultado.saida);
     assert.match(resultado.saida, /tipos gerados estao dessincronizados/);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test('npm run verificar rejeita política tipada do Healer desatualizada', () => {
+  const workspace = criarWorkspaceTemporario();
+  try {
+    fs.appendFileSync(path.join(workspace, 'utils', 'governanca.generated.ts'), '\n// stale healer policy\n');
+
+    const resultado = executarVerificar(workspace);
+
+    assert.notEqual(resultado.status, 0, resultado.saida);
+    assert.match(resultado.saida, /politica tipada dessincronizada/);
   } finally {
     fs.rmSync(workspace, { recursive: true, force: true });
   }

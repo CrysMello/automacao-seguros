@@ -91,6 +91,12 @@ No final, mostra a cobertura de CAs por produto.
 - A política canônica fica em `docs/governanca/operacoes-criticas.yaml`; o schema do evento fica em
   `schema/evento-self-healing.schema.json`. Os arquivos TypeScript gerados são atualizados com
   `npm run regenerar-governanca` e verificados por `npm run verificar`.
+- `modo` controla exclusivamente o runtime determinístico; `healer.permissao` controla separadamente
+  se o agente pode analisar, recomendar ou propor um patch. A permissão `permitida` exige revisão
+  humana e não cria nem mescla PR. Pagamento herda a permissão de emissão. Essa política orienta o
+  agente, mas não impede tecnicamente uma edição local; gates de PR são uma etapa posterior.
+- `POLITICA_HEALER` e seus tipos são gerados junto de `POLITICA_SELF_HEALING`, mas a permissão do
+  agente não altera o objeto nem o hash da política de runtime.
 - O runtime anexa cada evento ao resultado do teste. O reporter JSON agrega esses anexos por projeto
   em `test-results/self-healing-events.json`; cada projeto publica um artifact distinto
   (`self-healing-events-<projeto>`). Esse agregado não é uma fonte global diária nem substitui os anexos.

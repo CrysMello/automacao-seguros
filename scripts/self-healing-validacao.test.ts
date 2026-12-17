@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EventoSelfHealing } from '../utils/evento-self-healing.generated';
-import { POLITICA_SELF_HEALING_HASH } from '../utils/governanca.generated';
+import {
+  POLITICA_HEALER,
+  POLITICA_SELF_HEALING,
+  POLITICA_SELF_HEALING_HASH,
+} from '../utils/governanca.generated';
 import { validarEventosSelfHealing } from './self-healing-validacao';
 
 function eventoValido(overrides: Partial<EventoSelfHealing> = {}): EventoSelfHealing {
@@ -25,6 +29,31 @@ function eventoValido(overrides: Partial<EventoSelfHealing> = {}): EventoSelfHea
     ...overrides,
   };
 }
+
+test('mantem a permissao do Healer separada da politica do runtime', () => {
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(POLITICA_HEALER.operacoes).map(([id, operacao]) => [id, operacao.permissao])),
+    {
+      cancelamento: 'desabilitada',
+      consulta: 'permitida',
+      cotacao: 'diagnostica',
+      emissao: 'desabilitada',
+      endosso: 'diagnostica',
+    },
+  );
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(POLITICA_SELF_HEALING.operacoes).map(([id, operacao]) => [id, operacao.modo])),
+    {
+      cancelamento: 'desabilitada',
+      consulta: 'permitida',
+      cotacao: 'diagnostica',
+      emissao: 'desabilitada',
+      endosso: 'diagnostica',
+    },
+  );
+  assert.match(POLITICA_HEALER.operacoes.emissao.motivo, /pagamento herda/i);
+  assert.equal(POLITICA_SELF_HEALING_HASH, 'sha256:be21183e0ba024e2c69e0c6928e9b98d509d6de05ee512ca0c4347a0ba28e601');
+});
 
 test('aceita evento curado válido com a política vigente', () => {
   const resultado = validarEventosSelfHealing([{ evento: eventoValido(), origem: 'job-1' }]);
