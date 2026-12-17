@@ -34,6 +34,14 @@ O mapeamento confiavel esta em `.github/healer-page-operations.json`, lido da ba
 
 O check estavel e `Healer PR gate / Healer PR diff gate`. O gate nao aprova merge nem substitui revisao humana. A branch padrao `main` ainda nao tem protecao configurada e nao existe CODEOWNERS; exigir o check, revisao humana e definir os responsaveis precisa ser configurado no GitHub por um administrador. O label `healer:consulta` tambem precisa ser criado no repositorio. Essas configuracoes externas nao sao feitas pelo commit local.
 
+### Revalidacao de correcao permanente
+
+O Playwright aceita uma nova tentativa no CI (`retries: 1`), portanto o comando final de revalidacao deve usar `npm run test:healer-revalidate -- --project=<produto> --grep "<test title>"`, que passa `--retries=0` e exige que a primeira tentativa passe. O agente `playwright-test/test_run` nao expoe uma opcao para configurar retries; seu resultado sozinho nao prova sucesso na primeira tentativa.
+
+Registre separadamente o retry observado no relatorio do Playwright e o numero de iteracoes do Healer. Uma iteracao e uma proposta de patch seguida de revalidacao. O limite de tres iteracoes e um limite operacional manual, nao uma garantia automatizada. Se nao houver locator seguro, a aplicacao divergir do criterio ou as tres iteracoes falharem, interrompa e encaminhe para analise humana.
+
+O protocolo esta preparado, mas a evidencia da Fase 3 ainda esta pendente; ate a reexecucao do teste afetado em homologacao, nao se pode afirmar que a correcao passou na primeira tentativa.
+
 ## Pergunta inicial: "O self-healing vai utilizar tokens?"
 
 **O self-healing atualmente implementado nao chama um modelo de IA e, portanto, nao consome tokens de IA.** Ela usa verificacoes deterministicas do Playwright para testar locators que ja foram declarados no codigo. Essas verificacoes nao fazem uma chamada ao Copilot, OpenAI ou outro provedor de modelos.

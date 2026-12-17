@@ -24,8 +24,9 @@ Workflow:
 2. Investigate only the affected test. Inspect an attached self-healing event if one is present; normal Page Object actions do not currently invoke the runtime helper, so the event may be absent.
 3. Compare the original locator and declared candidate in the relevant `pages/` file. Use the failure evidence to verify that both refer to the same intended control and business action.
 4. Change only the appropriate locator or synchronization in `pages/`. Do not edit specs, assertions, expected values, business rules, flows, strategies, or policy to hide the failure.
-5. Run the affected test against the configured homologation environment. Confirm it passes through the repaired original locator and does not produce a `curado` event or depend on a fallback.
-6. Report the root cause, the Page Object changed, and the verification result. If the screen behavior conflicts with the acceptance criterion, stop and report a possible application bug instead of changing the expected behavior.
+5. Request final validation against the configured homologation environment with `npm run test:healer-revalidate -- --project=<produto> --grep "<test title>"`. This command disables Playwright retries. The `playwright-test/test_run` tool cannot set the retry count, so do not use its result alone to claim first-attempt success; ask an authorized human to run the command if it is unavailable.
+6. Count each patch proposal followed by its validation as one Healer iteration. Track this count separately from Playwright retries; the maximum of three iterations is a manual operational limit, not an automated runtime or CI guarantee. Stop and escalate after three unsuccessful iterations, when no safe locator exists, or when application behavior conflicts with the acceptance criterion.
+7. Report the root cause, the Page Object changed, the exact revalidation command and result, observed Playwright retries, and Healer iteration count. If the screen behavior conflicts with the acceptance criterion, stop and report a possible application bug instead of changing the expected behavior.
 
 Key principles:
 - The original locator must fail by a confirmed visibility timeout and zero matches before the runtime considers recovery.
