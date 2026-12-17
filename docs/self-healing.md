@@ -1,5 +1,11 @@
 # Self-healing de seletores
 
+## Estado do projeto para o piloto
+
+O runtime deterministico de self-healing fica congelado durante o piloto. Nao ativar chamadas nas Pages nem alterar a politica de runtime como parte desta etapa. Embora o contexto seja propagado pelas fixtures e flows, as Pages nao chamam o helper de self-healing.
+
+O agente customizado `playwright-test-healer`, em `.github/agents/playwright-test-healer.agent.md`, pode ser acionado manualmente no VS Code para investigar uma falha e propor uma correcao permanente em `pages/`. Ele nao e acionado automaticamente pelo CI, nao publica comentarios em PR e nao cria PRs. O piloto supervisionado ainda precisa ser executado e validado; a existencia do agente nao significa que o piloto ja ocorreu.
+
 ## Pergunta inicial: "O self-healing vai utilizar tokens?"
 
 **O self-healing atualmente implementado nao chama um modelo de IA e, portanto, nao consome tokens de IA.** Ela usa verificacoes deterministicas do Playwright para testar locators que ja foram declarados no codigo. Essas verificacoes nao fazem uma chamada ao Copilot, OpenAI ou outro provedor de modelos.

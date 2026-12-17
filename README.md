@@ -148,19 +148,25 @@ Confere pastas, tags, `rastreio(RN, CA)`, imports e seletores fora das pages, e 
 de CAs por produto. Regras completas em [docs/padroes.md](docs/padroes.md#verificação-automática).
 Roda também no CI em todo PR (`.github/workflows/padroes.yml`).
 
-A política de self-healing fica em `docs/governanca/operacoes-criticas.yaml`; o contrato do evento fica em
+A política do runtime de self-healing fica em `docs/governanca/operacoes-criticas.yaml`; o contrato do evento fica em
 `schema/evento-self-healing.schema.json`. Após alterar a política, taxonomia ou schema, rode
 `npm run regenerar-governanca` para atualizar os artefatos gerados. `npm run verificar` valida schemas,
 política e sincronização; os arquivos gerados não devem ser editados manualmente.
+
+**Estado para o piloto:** o runtime de self-healing está congelado e nenhuma Page Object chama sua ação de fallback.
+O agente customizado `playwright-test-healer` pode ser acionado manualmente para investigar uma falha e propor
+uma correção em `pages/`; ele não é acionado automaticamente pelo CI e não cria comentários ou PRs. O piloto
+supervisionado ainda não foi executado.
 
 As fixtures criam o contexto por operação e o propagam explicitamente pelos flows e Page Objects. Os
 candidatos precisam ser declarados no Page Object; não há busca heurística de elementos. Ainda não há
 candidatos alternativos cadastrados nas páginas, então nenhuma ação de tela usa o self-healing. Os eventos são
 anexados ao resultado do teste. O reporter JSON grava um agregado por projeto em
 `test-results/self-healing-events.json`; para validar localmente, rode
-`npm run validar:self-healing -- test-results`. Em PR, o CI publica um artifact por projeto executado e o job
-de agregação valida schema, política vigente e reincidência entre testes distintos do mesmo run. Os gates
-do PR cobrem os testes `@smoke` executados naquele workflow, sem histórico entre execuções. Com
+`npm run validar:self-healing -- test-results`. O workflow E2E atual é acionado manualmente (`workflow_dispatch`)
+e permite selecionar Automóvel; ele não executa consulta em PR. Quando executado, publica artifacts de relatório
+e de eventos por projeto, e o job de agregação valida schema, política vigente e reincidência entre testes
+distintos do mesmo run. Com
 `EVIDENCIAS=word`, cada documento inclui uma seção com as tentativas de self-healing daquele teste.
 
 ## 4. Gravar navegando na tela
