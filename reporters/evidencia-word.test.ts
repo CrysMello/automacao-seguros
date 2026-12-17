@@ -6,9 +6,9 @@ import { inflateRawSync } from 'node:zlib';
 import { test } from 'node:test';
 import EvidenciaWord from './evidencia-word';
 import {
-  EventoAutocuraRelatorio,
-  lerEventosAutocura,
-  linhasEventoAutocura,
+  EventoSelfHealingRelatorio,
+  lerEventosSelfHealing,
+  linhasEventoSelfHealing,
 } from './evidencia-word';
 import type { TestCase, TestResult } from '@playwright/test/reporter';
 
@@ -54,7 +54,7 @@ function lerEntradaZip(arquivo: Buffer, nome: string): string {
 }
 
 test('reporter Word inclui no DOCX o evento anexado ao resultado do teste', async () => {
-  const evento: EventoAutocuraRelatorio = {
+  const evento: EventoSelfHealingRelatorio = {
     operacao: 'consulta',
     modo_politica: 'permitida',
     componente: 'ConsultaApolicePage',
@@ -66,16 +66,16 @@ test('reporter Word inclui no DOCX o evento anexado ao resultado do teste', asyn
   };
   const resultado = {
     attachments: [{
-      name: 'autocura-001',
+      name: 'self-healing-001',
       contentType: 'application/json',
       body: Buffer.from(JSON.stringify(evento)),
     }],
   } satisfies Pick<TestResult, 'attachments'>;
 
-  const registros = lerEventosAutocura(resultado);
+  const registros = lerEventosSelfHealing(resultado);
   assert.deepEqual(registros.erros, []);
   assert.deepEqual(registros.eventos, [evento]);
-  assert.deepEqual(linhasEventoAutocura(registros.eventos[0]), [
+  assert.deepEqual(linhasEventoSelfHealing(registros.eventos[0]), [
     ['Operação', 'consulta'],
     ['Modo da política', 'permitida'],
     ['Componente', 'ConsultaApolicePage'],
@@ -86,8 +86,8 @@ test('reporter Word inclui no DOCX o evento anexado ao resultado do teste', asyn
   ]);
 
   const evidenciaAtiva = process.env.EVIDENCIAS;
-  const nomeTeste = `AUTOCURA_DOCX_${randomUUID()}`;
-  const nomeProjeto = `autocura-reporter-${randomUUID()}`;
+  const nomeTeste = `SELF_HEALING_DOCX_${randomUUID()}`;
+  const nomeProjeto = `self-healing-reporter-${randomUUID()}`;
   const nomeArquivo = `${nomeTeste}.docx`;
   const raizEvidencias = path.join(process.cwd(), 'evidencias');
   const execucoesAntes = new Set(fs.existsSync(raizEvidencias) ? fs.readdirSync(raizEvidencias) : []);
@@ -115,7 +115,7 @@ test('reporter Word inclui no DOCX o evento anexado ao resultado do teste', asyn
     const arquivoGerado = procurarArquivo(raizEvidencias, nomeArquivo);
     assert.ok(arquivoGerado, 'O reporter deve gerar um DOCX para o teste.');
     const xml = lerEntradaZip(fs.readFileSync(arquivoGerado), 'word/document.xml');
-    assert.match(xml, /Registros de autocura/);
+    assert.match(xml, /Registros de self-healing/);
     assert.match(xml, /botao-buscar/);
     assert.match(xml, /botao-pesquisar/);
   } finally {

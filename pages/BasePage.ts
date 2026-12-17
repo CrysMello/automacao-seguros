@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import type { HealingContext, HealingLocator, ResilientActionOptions } from '../utils/resilient-locator';
+import type { SelfHealingContext, SelfHealingLocator, SelfHealingActionOptions } from '../utils/self-healing';
 
 /**
  * Base de todas as páginas. Ajuste os seletores ao sistema real;
@@ -8,16 +8,16 @@ import type { HealingContext, HealingLocator, ResilientActionOptions } from '../
 export abstract class BasePage {
   constructor(
     protected readonly page: Page,
-    protected readonly autocura?: HealingContext,
+    protected readonly selfHealing?: SelfHealingContext,
   ) {}
 
-  protected executarComAutocura<T, TLocator extends HealingLocator>(
-    opcoes: ResilientActionOptions<T, TLocator>,
+  protected executarComSelfHealing<T, TLocator extends SelfHealingLocator>(
+    opcoes: SelfHealingActionOptions<T, TLocator>,
   ): Promise<T> {
-    if (!this.autocura) {
-      throw new Error('Esta acao de locator exige o contexto de autocura da fixture.');
+    if (!this.selfHealing) {
+      throw new Error('Esta acao de locator exige o contexto de self-healing da fixture.');
     }
-    return this.autocura.executar(opcoes);
+    return this.selfHealing.executar(opcoes);
   }
 
   /** Espera o loader global sumir (se não existir, retorna na hora). */

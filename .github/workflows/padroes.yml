@@ -19,7 +19,7 @@ jobs:
       - run: npm ci
       - name: Tipos (TypeScript)
         run: npm run typecheck
-      - name: Testes do runtime e dos gates de autocura
-        run: npm run test:autocura
+      - name: Testes do runtime e dos gates de self-healing
+        run: npm run test:self-healing
       - name: Contratos (taxonomia, política, schemas e artefatos) + padrões
         run: npm run verificar

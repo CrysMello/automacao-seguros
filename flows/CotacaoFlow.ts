@@ -3,7 +3,7 @@ import { grupo, passo } from '../utils/evidencia';
 import { ProdutoStrategy } from './produtos/ProdutoStrategy';
 import { Segurado } from '../data/types';
 import { CotacaoPage, ResultadoCotacao } from '../pages/common/CotacaoPage';
-import { HealingContext } from '../utils/resilient-locator';
+import { SelfHealingContext } from '../utils/self-healing';
 
 export type { ResultadoCotacao };
 
@@ -11,8 +11,8 @@ export type { ResultadoCotacao };
 export class CotacaoFlow {
   private readonly cotacaoPage: CotacaoPage;
 
-  constructor(private readonly page: Page, private readonly autocura: HealingContext) {
-    this.cotacaoPage = new CotacaoPage(page, autocura);
+  constructor(private readonly page: Page, private readonly selfHealing: SelfHealingContext) {
+    this.cotacaoPage = new CotacaoPage(page, selfHealing);
   }
 
   async cotar(produto: ProdutoStrategy, plano: string, segurado: Segurado): Promise<ResultadoCotacao> {
@@ -24,7 +24,7 @@ export class CotacaoFlow {
       });
       await passo(this.page, 'Preencher dados do segurado', () => this.cotacaoPage.preencherSegurado(segurado));
       await passo(this.page, `Preencher dados de ${produto.nomeNaTela}`, () =>
-        produto.preencherDadosCotacao(this.page, this.autocura));
+        produto.preencherDadosCotacao(this.page, this.selfHealing));
       return passo(this.page, 'Calcular prêmio', () => this.cotacaoPage.calcular());
     });
   }

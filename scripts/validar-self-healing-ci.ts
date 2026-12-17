@@ -1,14 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { validarEventosAutocura } from './autocura-validacao';
-import type { EventoComOrigem } from './autocura-validacao';
+import { validarEventosSelfHealing } from './self-healing-validacao';
+import type { EventoComOrigem } from './self-healing-validacao';
 
 function listarRelatorios(diretorio: string): string[] {
   const arquivos: string[] = [];
   for (const entrada of fs.readdirSync(diretorio, { withFileTypes: true })) {
     const caminho = path.join(diretorio, entrada.name);
     if (entrada.isDirectory()) arquivos.push(...listarRelatorios(caminho));
-    else if (entrada.isFile() && entrada.name === 'autocura-events.json') arquivos.push(caminho);
+    else if (entrada.isFile() && entrada.name === 'self-healing-events.json') arquivos.push(caminho);
   }
   return arquivos;
 }
@@ -45,12 +45,12 @@ function main(): void {
 
   const arquivos = listarRelatorios(diretorio);
   if (!arquivos.length) {
-    throw new Error(`Nenhum autocura-events.json encontrado em ${diretorio}.`);
+    throw new Error(`Nenhum self-healing-events.json encontrado em ${diretorio}.`);
   }
 
-  const resultado = validarEventosAutocura(carregarRegistros(arquivos));
+  const resultado = validarEventosSelfHealing(carregarRegistros(arquivos));
   const linhas = [
-    '## Governança de autocura',
+    '## Governança de self-healing',
     `- Relatórios agregados: ${arquivos.length}`,
     `- Eventos validados: ${resultado.total}`,
     `- Eventos curados: ${resultado.curados}`,
@@ -81,7 +81,7 @@ try {
   main();
 } catch (erro) {
   const mensagem = erro instanceof Error ? erro.message : String(erro);
-  console.error(`Falha ao validar autocura: ${mensagem}`);
-  escreverResumo(`## Governança de autocura\n\n- ❌ Falha ao validar: ${mensagem}`);
+  console.error(`Falha ao validar self-healing: ${mensagem}`);
+  escreverResumo(`## Governança de self-healing\n\n- ❌ Falha ao validar: ${mensagem}`);
   process.exitCode = 1;
 }

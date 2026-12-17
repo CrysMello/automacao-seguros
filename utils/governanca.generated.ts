@@ -1,5 +1,5 @@
 // Gerado por scripts/gerar-governanca.ts; nao edite manualmente.
-export const POLITICA_AUTOCURA = {
+export const POLITICA_SELF_HEALING = {
   versao: 1,
   operacoes: {
     "cancelamento": {
@@ -25,6 +25,6 @@ export const POLITICA_AUTOCURA = {
   },
 } as const;
 
-export type OperacaoAutocura = keyof typeof POLITICA_AUTOCURA.operacoes;
-export type ModoAutocura = typeof POLITICA_AUTOCURA.operacoes[OperacaoAutocura]["modo"];
-export const POLITICA_AUTOCURA_HASH = "sha256:be21183e0ba024e2c69e0c6928e9b98d509d6de05ee512ca0c4347a0ba28e601";
+export type OperacaoSelfHealing = keyof typeof POLITICA_SELF_HEALING.operacoes;
+export type ModoSelfHealing = typeof POLITICA_SELF_HEALING.operacoes[OperacaoSelfHealing]["modo"];
+export const POLITICA_SELF_HEALING_HASH = "sha256:be21183e0ba024e2c69e0c6928e9b98d509d6de05ee512ca0c4347a0ba28e601";

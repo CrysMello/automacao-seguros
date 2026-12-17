@@ -12,15 +12,15 @@ const arquivosNecessarios = [
   'docs/padroes/schema/tags.schema.json',
   'docs/governanca/operacoes-criticas.yaml',
   'docs/governanca/schema/operacoes-criticas.schema.json',
-  'schema/evento-autocura.schema.json',
-  'utils/evento-autocura.generated.ts',
+  'schema/evento-self-healing.schema.json',
+  'utils/evento-self-healing.generated.ts',
   'utils/governanca.generated.ts',
   'scripts/governanca.ts',
   'scripts/verificar-padroes.ts',
 ];
 
 function criarWorkspaceTemporario(): string {
-  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'autocura-padroes-'));
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'self-healing-padroes-'));
   for (const arquivo of arquivosNecessarios) {
     const destino = path.join(workspace, arquivo);
     fs.mkdirSync(path.dirname(destino), { recursive: true });
@@ -35,7 +35,7 @@ function criarWorkspaceTemporario(): string {
 
 function executarVerificar(workspace: string): { status: number | null; saida: string } {
   const npmExecPath = process.env.npm_execpath;
-  assert.ok(npmExecPath, 'Este teste deve ser executado por npm run test:autocura.');
+  assert.ok(npmExecPath, 'Este teste deve ser executado por npm run test:self-healing.');
 
   const resultado = spawnSync(process.execPath, [npmExecPath, 'run', 'verificar'], {
     cwd: workspace,
@@ -70,7 +70,7 @@ test('npm run verificar rejeita YAML inválido da política', () => {
 test('npm run verificar rejeita artefato gerado desatualizado', () => {
   const workspace = criarWorkspaceTemporario();
   try {
-    fs.appendFileSync(path.join(workspace, 'utils', 'evento-autocura.generated.ts'), '\n// stale\n');
+    fs.appendFileSync(path.join(workspace, 'utils', 'evento-self-healing.generated.ts'), '\n// stale\n');
 
     const resultado = executarVerificar(workspace);
 

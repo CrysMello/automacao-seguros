@@ -1,17 +1,17 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { errors } from '@playwright/test';
-import type { EventoAutocura } from './evento-autocura.generated';
-import { ModoAutocura, OperacaoAutocura, POLITICA_AUTOCURA, POLITICA_AUTOCURA_HASH } from './governanca.generated';
+import type { EventoSelfHealing } from './evento-self-healing.generated';
+import { ModoSelfHealing, OperacaoSelfHealing, POLITICA_SELF_HEALING, POLITICA_SELF_HEALING_HASH } from './governanca.generated';
 
-export interface HealingLocator {
+export interface SelfHealingLocator {
   waitFor(options: { state: 'visible'; timeout?: number }): Promise<void>;
   count(): Promise<number>;
   isVisible(): Promise<boolean>;
   isEnabled(): Promise<boolean>;
 }
 
-export interface HealingTestMetadata {
+export interface SelfHealingTestMetadata {
   attach(name: string, options?: { body?: string | Buffer; contentType?: string; path?: string }): Promise<void>;
   annotations: { type: string; description?: string }[];
   file: string;
@@ -20,45 +20,45 @@ export interface HealingTestMetadata {
   titlePath: string[];
 }
 
-export interface HealingCandidate<TLocator extends HealingLocator> {
+export interface SelfHealingCandidate<TLocator extends SelfHealingLocator> {
   readonly descricao: string;
   readonly locator: TLocator;
 }
 
-export interface ResilientActionOptions<T, TLocator extends HealingLocator> {
+export interface SelfHealingActionOptions<T, TLocator extends SelfHealingLocator> {
   readonly componente: string;
   readonly descricaoOriginal: string;
   readonly locatorOriginal: TLocator;
-  readonly candidatos: readonly HealingCandidate<TLocator>[];
+  readonly candidatos: readonly SelfHealingCandidate<TLocator>[];
   readonly executar: (locator: TLocator) => Promise<T>;
   readonly timeout?: number;
 }
 
-type CandidatoSeguro<TLocator extends HealingLocator> = HealingCandidate<TLocator>;
-type ResultadoBusca<TLocator extends HealingLocator> =
+type CandidatoSeguro<TLocator extends SelfHealingLocator> = SelfHealingCandidate<TLocator>;
+type ResultadoBusca<TLocator extends SelfHealingLocator> =
   | { tipo: 'nenhum'; avaliados: number }
   | { tipo: 'ambiguo'; avaliados: number }
   | { tipo: 'unico'; avaliados: number; candidato: CandidatoSeguro<TLocator> };
 
-export class HealingContext {
+export class SelfHealingContext {
   private sequenciaEvento = 0;
-  readonly modo: ModoAutocura;
+  readonly modo: ModoSelfHealing;
 
   constructor(
-    private readonly testInfo: HealingTestMetadata,
-    readonly operacao: OperacaoAutocura,
+    private readonly testInfo: SelfHealingTestMetadata,
+    readonly operacao: OperacaoSelfHealing,
     private readonly execucaoId: string,
   ) {
-    const config = POLITICA_AUTOCURA.operacoes[operacao];
-    if (!config) throw new Error(`Operacao sem politica de autocura: ${operacao}`);
+    const config = POLITICA_SELF_HEALING.operacoes[operacao];
+    if (!config) throw new Error(`Operacao sem politica de self-healing: ${operacao}`);
     if (!testInfo.tags.includes(`@${operacao}`)) {
       throw new Error(`Fixture da operacao "${operacao}" usada sem a tag "@${operacao}".`);
     }
     this.modo = config.modo;
   }
 
-  async executar<T, TLocator extends HealingLocator>(
-    opcoes: ResilientActionOptions<T, TLocator>,
+  async executar<T, TLocator extends SelfHealingLocator>(
+    opcoes: SelfHealingActionOptions<T, TLocator>,
   ): Promise<T> {
     this.validarDescritores(opcoes);
 
@@ -83,8 +83,8 @@ export class HealingContext {
     return opcoes.executar(opcoes.locatorOriginal);
   }
 
-  private async tratarLocatorAusente<T, TLocator extends HealingLocator>(
-    opcoes: ResilientActionOptions<T, TLocator>,
+  private async tratarLocatorAusente<T, TLocator extends SelfHealingLocator>(
+    opcoes: SelfHealingActionOptions<T, TLocator>,
     erroOriginal: unknown,
   ): Promise<T> {
     if (this.modo === 'desabilitada') {
@@ -137,13 +137,13 @@ export class HealingContext {
     return resultado;
   }
 
-  private async buscarCandidatoSeguro<TLocator extends HealingLocator>(
-    candidatos: readonly HealingCandidate<TLocator>[],
+  private async buscarCandidatoSeguro<TLocator extends SelfHealingLocator>(
+    candidatos: readonly SelfHealingCandidate<TLocator>[],
     aoAvaliar: (avaliados: number) => void,
   ): Promise<ResultadoBusca<TLocator>> {
     let avaliados = 0;
     let ambiguo = false;
-    const encontrados: HealingCandidate<TLocator>[] = [];
+    const encontrados: SelfHealingCandidate<TLocator>[] = [];
 
     for (const candidato of candidatos) {
       avaliados++;
@@ -167,13 +167,13 @@ export class HealingContext {
     return { tipo: 'unico', avaliados, candidato: encontrados[0] };
   }
 
-  private criarEvento<T, TLocator extends HealingLocator>(
-    opcoes: ResilientActionOptions<T, TLocator>,
-    resultado: EventoAutocura['resultado'],
+  private criarEvento<T, TLocator extends SelfHealingLocator>(
+    opcoes: SelfHealingActionOptions<T, TLocator>,
+    resultado: EventoSelfHealing['resultado'],
     locatorCandidato: string | null,
     candidatosAvaliados: number,
     tentativasFallback: number,
-  ): EventoAutocura {
+  ): EventoSelfHealing {
     const regras = this.testInfo.annotations
       .filter((anotacao) => anotacao.type === 'regra' && anotacao.description)
       .map((anotacao) => anotacao.description!);
@@ -197,8 +197,8 @@ export class HealingContext {
       versao_schema: 1,
       execucao_id: this.execucaoId,
       identidade: `sha256:${identidade}`,
-      politica_versao: POLITICA_AUTOCURA.versao,
-      politica_hash: POLITICA_AUTOCURA_HASH,
+      politica_versao: POLITICA_SELF_HEALING.versao,
+      politica_hash: POLITICA_SELF_HEALING_HASH,
       modo_politica: this.modo,
       operacao: this.operacao,
       componente: opcoes.componente,
@@ -213,43 +213,43 @@ export class HealingContext {
     };
   }
 
-  private validarDescritores<T, TLocator extends HealingLocator>(
-    opcoes: ResilientActionOptions<T, TLocator>,
+  private validarDescritores<T, TLocator extends SelfHealingLocator>(
+    opcoes: SelfHealingActionOptions<T, TLocator>,
   ): void {
     if (!opcoes.componente.trim() || !opcoes.descricaoOriginal.trim()) {
-      throw new Error('Autocura exige descritores estaticos de componente e locator original.');
+      throw new Error('SelfHealing exige descritores estaticos de componente e locator original.');
     }
     for (const candidato of opcoes.candidatos) {
       if (!candidato.descricao.trim()) throw new Error('Todo candidato de locator precisa de descricao estatica.');
     }
   }
 
-  private async anexar(evento: EventoAutocura): Promise<void> {
-    const nome = `autocura-${String(this.sequenciaEvento).padStart(3, '0')}`;
+  private async anexar(evento: EventoSelfHealing): Promise<void> {
+    const nome = `self-healing-${String(this.sequenciaEvento).padStart(3, '0')}`;
     await this.testInfo.attach(nome, {
       body: Buffer.from(JSON.stringify(evento), 'utf8'),
       contentType: 'application/json',
     });
   }
 
-  private async anexarPreservando(evento: EventoAutocura, causas: unknown[]): Promise<void> {
+  private async anexarPreservando(evento: EventoSelfHealing, causas: unknown[]): Promise<void> {
     try {
       await this.anexar(evento);
     } catch (erroAnexo) {
-      throw new AggregateError([...causas, erroAnexo], 'Falha ao anexar o evento de autocura.');
+      throw new AggregateError([...causas, erroAnexo], 'Falha ao anexar o evento de self-healing.');
     }
   }
 
-  private async anexarEPropagar(evento: EventoAutocura, erroOriginal: unknown): Promise<never> {
+  private async anexarEPropagar(evento: EventoSelfHealing, erroOriginal: unknown): Promise<never> {
     await this.anexarPreservando(evento, [erroOriginal]);
     throw erroOriginal;
   }
 }
 
-export function criarContextoAutocura(
-  testInfo: HealingTestMetadata,
-  operacao: OperacaoAutocura,
+export function criarContextoSelfHealing(
+  testInfo: SelfHealingTestMetadata,
+  operacao: OperacaoSelfHealing,
   execucaoId: string,
-): HealingContext {
-  return new HealingContext(testInfo, operacao, execucaoId);
+): SelfHealingContext {
+  return new SelfHealingContext(testInfo, operacao, execucaoId);
 }

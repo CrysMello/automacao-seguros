@@ -86,14 +86,14 @@ O script `scripts/verificar-padroes.ts` confere:
 
 No final, mostra a cobertura de CAs por produto.
 
-## Governança da autocura
+## Governança do self-healing
 
 - A política canônica fica em `docs/governanca/operacoes-criticas.yaml`; o schema do evento fica em
-  `schema/evento-autocura.schema.json`. Os arquivos TypeScript gerados são atualizados com
+  `schema/evento-self-healing.schema.json`. Os arquivos TypeScript gerados são atualizados com
   `npm run regenerar-governanca` e verificados por `npm run verificar`.
 - O runtime anexa cada evento ao resultado do teste. O reporter JSON agrega esses anexos por projeto
-  em `test-results/autocura-events.json`; cada projeto publica um artifact distinto
-  (`autocura-events-<projeto>`). Esse agregado não é uma fonte global diária nem substitui os anexos.
+  em `test-results/self-healing-events.json`; cada projeto publica um artifact distinto
+  (`self-healing-events-<projeto>`). Esse agregado não é uma fonte global diária nem substitui os anexos.
 - Quando a evidência Word está habilitada, o reporter inclui em cada documento a operação, o modo da
   política, o locator original, o candidato e o resultado. O reporter apresenta os eventos, mas não
   decide a política nem aplica gates.
@@ -111,10 +111,10 @@ No final, mostra a cobertura de CAs por produto.
   máximo uma sugestão sem consultar ou executar o locator candidato. No modo `permitida`, consulta
   cada candidato declarado e só executa um resultado único, visível e habilitado. Não se usa
   heurística genérica de DOM ou similaridade.
-- A skill `.github/skills/governar-autocura/SKILL.md` orienta a interpretação dos eventos e a
+- A skill `.github/skills/governar-self-healing/SKILL.md` orienta a interpretação dos eventos e a
   correção permanente. Ela não executa gates; o healer deve corrigir somente `pages/`, sem alterar
-  expectativas ou regras de negócio, e confirmar que o teste passa sem depender de autocura.
-- `npm run test:autocura` roda os testes do runtime e do gate; `npm run validar:autocura -- <pasta>`
+  expectativas ou regras de negócio, e confirmar que o teste passa sem depender de self-healing.
+- `npm run test:self-healing` roda os testes do runtime e do gate; `npm run validar:self-healing -- <pasta>`
   valida os relatórios agregados de uma execução.
 
 ## Proibido

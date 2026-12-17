@@ -1,7 +1,7 @@
 import { Page } from '@playwright/test';
 import { passo } from '../utils/evidencia';
 import { ConsultaApolicePage, DetalheApolice } from '../pages/common/ConsultaApolicePage';
-import { HealingContext } from '../utils/resilient-locator';
+import { SelfHealingContext } from '../utils/self-healing';
 
 export type { DetalheApolice };
 
@@ -9,8 +9,8 @@ export type { DetalheApolice };
 export class ConsultaFlow {
   private readonly consulta: ConsultaApolicePage;
 
-  constructor(private readonly page: Page, private readonly autocura: HealingContext) {
-    this.consulta = new ConsultaApolicePage(page, autocura);
+  constructor(private readonly page: Page, private readonly selfHealing: SelfHealingContext) {
+    this.consulta = new ConsultaApolicePage(page, selfHealing);
   }
 
   /** Busca pelo número e abre o detalhe. */

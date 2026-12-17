@@ -40,7 +40,7 @@ homologação, com resultado registrado.
 flowchart TB
     DOC[("docs/regras-negocio<br/>RN + CA")]
     SPEC["tests/&lt;produto&gt;/&lt;operacao&gt;.spec.ts<br/>cenário + expect"]
-    FIX["fixtures/test.ts<br/>flows + dados + API + contexto de autocura"]
+    FIX["fixtures/test.ts<br/>flows + dados + API + contexto de self-healing"]
     FLOW["flows/&lt;Operacao&gt;Flow.ts<br/>sequência compartilhada"]
     STRAT["flows/produtos/&lt;produto&gt;<br/>Strategy específica"]
     PAGE["pages/common/ e pages/produtos/&lt;produto&gt;<br/>seletores e ações por tela"]
@@ -63,7 +63,7 @@ flowchart TB
     API -. "pré-condições" .-> APP
 
     POLICY[("docs/governanca/<br/>operacoes-criticas.yaml")]
-    HEAL["HealingContext<br/>timeout + locator original ausente"]
+    HEAL["SelfHealingContext<br/>timeout + locator original ausente"]
     EVENT["Evento JSON<br/>anexado ao resultado do teste"]
     FIX -. "contexto explícito" .-> HEAL
     PAGE -. "ações elegíveis" .-> HEAL
@@ -71,16 +71,16 @@ flowchart TB
     HEAL -. "somente se política permitir" .-> PAGE
     HEAL --> EVENT
 
-    JSON["reporters/autocura-json.ts<br/>agregado por projeto"]
+    JSON["reporters/self-healing-json.ts<br/>agregado por projeto"]
     WORD["reporters/evidencia-word.ts<br/>evidência por teste, opcional"]
-    ART["Artifacts autocura-events-&lt;projeto&gt;"]
-    GATE["Job validar-autocura<br/>schema · política · reincidência"]
+    ART["Artifacts self-healing-events-&lt;projeto&gt;"]
+    GATE["Job validar-self-healing<br/>schema · política · reincidência"]
     EVENT --> JSON
     EVENT -. "EVIDENCIAS=word" .-> WORD
     JSON --> ART --> GATE
 ```
 
-O runtime de autocura é parte da execução das ações de Page Objects, mas não muda a regra de negócio:
+O runtime de self-healing é parte da execução das ações de Page Objects, mas não muda a regra de negócio:
 após timeout de visibilidade e confirmação de zero elementos no locator original, aplica o modo da política
 por operação. `desabilitada` não consulta candidatos; `diagnostica` registra a descrição estática de uma
 sugestão sem consultar ou executar seu locator; `permitida` permite avaliar candidatos declarados e só
@@ -120,7 +120,7 @@ seu fluxo esteja implementado e validado.
 | `tests/api/` | Testes de cálculo e regras que podem ser validadas diretamente pela API. |
 | `tests/login/` | Cenários de autenticação pela interface. |
 | `docs/regras-negocio/<produto>/` | Regras de negócio e critérios de aceite que orientam os cenários. |
-| `fixtures/test.ts` | Fixtures compartilhadas para flows, massa, API e contexto de autocura. |
+| `fixtures/test.ts` | Fixtures compartilhadas para flows, massa, API e contexto de self-healing. |
 | `flows/<Operacao>Flow.ts` | Sequência de telas compartilhada entre produtos. |
 | `flows/produtos/<produto>/` | Strategy com etapas exclusivas de cada produto. |
 | `pages/common/` | Page Objects de telas compartilhadas. |
@@ -129,10 +129,10 @@ seu fluxo esteja implementado e validado.
 | `api/SegurosApi.ts` | Pré-condições e chamadas de negócio via API, incluindo emissão de apólice para outros fluxos. |
 | `data/` | Factories, dados de pagamento, planos e regras usadas pelos testes. |
 | `config/` | Configuração de ambiente, perfis e sessão de teste. |
-| `utils/` | Utilitários compartilhados, como rastreabilidade, evidência e autocura. |
+| `utils/` | Utilitários compartilhados, como rastreabilidade, evidência e self-healing. |
 | `reporters/` | Agregação de eventos e geração de relatórios de execução. |
-| `scripts/` | Verificação de padrões, governança e agregados de autocura. |
-| `docs/governanca/` e `schema/` | Política canônica e contratos dos eventos de autocura. |
+| `scripts/` | Verificação de padrões, governança e agregados de self-healing. |
+| `docs/governanca/` e `schema/` | Política canônica e contratos dos eventos de self-healing. |
 | `.github/` | Workflows, instruções, skills e agentes do Copilot. |
 | `test-results/`, `allure-results/` e `evidencias/` | Saídas geradas durante a execução; não representam código-fonte dos testes. |
 
@@ -185,8 +185,8 @@ flowchart TB
     MX --> SET["setup · login 1x, salva sessão"]
     SET --> EX["testes<br/>PR: @smoke · madrugada: tudo · manual: tag escolhida"]
     EX --> REL[("relatórios<br/>HTML · Allure · trace")]
-    EX -- "always()" --> ART["artifact autocura-events-&lt;projeto&gt;"]
-    ART --> AGG["validar-autocura<br/>roda mesmo se testes falharem"]
+    EX -- "always()" --> ART["artifact self-healing-events-&lt;projeto&gt;"]
+    ART --> AGG["validar-self-healing<br/>roda mesmo se testes falharem"]
     AGG --> GATE{"schema · política<br/>reincidência"}
 ```
 
@@ -195,7 +195,7 @@ flowchart TB
   - PR: roda o `@smoke` só dos produtos alterados (tudo, se mudou código comum).
   - Agendado: regressão completa.
   - Manual: checkboxes por produto + ambiente + tag.
-- Cada projeto publica seu artifact de autocura mesmo quando os testes falham. O agregador executa com
+- Cada projeto publica seu artifact de self-healing mesmo quando os testes falham. O agregador executa com
   `always()` e valida apenas os artifacts do run atual; em PR, os gates cobrem os testes `@smoke`.
   Não há histórico persistente entre execuções.
 
@@ -232,7 +232,7 @@ flowchart TB
 Ver [padroes.md](padroes.md) e os arquivos em `.github/`:
 - `copilot-instructions.md`: regras sempre ativas.
 - `instructions/*.instructions.md`: regras por tipo de arquivo.
-- `skills/`: tarefas guiadas (criar regras, criar spec, criar page, converter gravação, analisar falha e governar autocura).
+- `skills/`: tarefas guiadas (criar regras, criar spec, criar page, converter gravação, analisar falha e governar self-healing).
 - `agents/`: agentes do Playwright (planner, generator, healer), adaptados a esta arquitetura.
 
 ## 10. Verificação automática

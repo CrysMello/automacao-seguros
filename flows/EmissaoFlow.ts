@@ -7,7 +7,7 @@ import { pagamento as pagamentos } from '../data/factories/pagamento';
 import { PropostaPage } from '../pages/common/PropostaPage';
 import { PagamentoPage } from '../pages/common/PagamentoPage';
 import { ApolicePage } from '../pages/common/ApolicePage';
-import { HealingContext } from '../utils/resilient-locator';
+import { SelfHealingContext } from '../utils/self-healing';
 
 export interface ResultadoEmissao {
   premio: number;
@@ -25,11 +25,11 @@ export class EmissaoFlow {
   private readonly pagamentoPage: PagamentoPage;
   private readonly apolice: ApolicePage;
 
-  constructor(private readonly page: Page, private readonly autocura: HealingContext) {
-    this.cotacao = new CotacaoFlow(page, autocura);
-    this.proposta = new PropostaPage(page, autocura);
-    this.pagamentoPage = new PagamentoPage(page, autocura);
-    this.apolice = new ApolicePage(page, autocura);
+  constructor(private readonly page: Page, private readonly selfHealing: SelfHealingContext) {
+    this.cotacao = new CotacaoFlow(page, selfHealing);
+    this.proposta = new PropostaPage(page, selfHealing);
+    this.pagamentoPage = new PagamentoPage(page, selfHealing);
+    this.apolice = new ApolicePage(page, selfHealing);
   }
 
   /** Cotação + dados pessoais. Para em frente à etapa exclusiva do produto. */
@@ -49,7 +49,7 @@ export class EmissaoFlow {
   async irAtePagamento(produto: ProdutoStrategy, plano: string, segurado: Segurado): Promise<number> {
     const premio = await this.irAteDadosDoProduto(produto, plano, segurado);
     await passo(this.page, `Proposta - dados de ${produto.nomeNaTela}`, () =>
-      produto.preencherDadosProposta(this.page, this.autocura));
+      produto.preencherDadosProposta(this.page, this.selfHealing));
     return premio;
   }
 

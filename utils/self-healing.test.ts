@@ -2,16 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { errors } from '@playwright/test';
 import {
-  criarContextoAutocura,
-  HealingLocator,
-  HealingTestMetadata,
-  ResilientActionOptions,
-} from './resilient-locator';
-import { validarEventosAutocura } from '../scripts/autocura-validacao';
+  criarContextoSelfHealing,
+  SelfHealingLocator,
+  SelfHealingTestMetadata,
+  SelfHealingActionOptions,
+} from './self-healing';
+import { validarEventosSelfHealing } from '../scripts/self-healing-validacao';
 
 const EXECUCAO_ID = 'a7e2ca4f-ae60-4ed7-9e90-06639a4eebc3';
 
-class LocatorFalso implements HealingLocator {
+class LocatorFalso implements SelfHealingLocator {
   constructor(
     private readonly quantidade: number,
     private readonly visivel = true,
@@ -47,7 +47,7 @@ class LocatorQueExpira extends LocatorFalso {
 
 function criarMetadata(tags: string[]) {
   const anexos: string[] = [];
-  const metadata: HealingTestMetadata = {
+  const metadata: SelfHealingTestMetadata = {
     attach: async (_nome, opcoes) => {
       anexos.push(Buffer.from(opcoes?.body ?? '').toString('utf8'));
     },
@@ -61,10 +61,10 @@ function criarMetadata(tags: string[]) {
 }
 
 function criarOpcoes(
-  locatorOriginal: HealingLocator,
-  candidatos: ResilientActionOptions<void, HealingLocator>['candidatos'],
-  executar: ResilientActionOptions<void, HealingLocator>['executar'],
-): ResilientActionOptions<void, HealingLocator> {
+  locatorOriginal: SelfHealingLocator,
+  candidatos: SelfHealingActionOptions<void, SelfHealingLocator>['candidatos'],
+  executar: SelfHealingActionOptions<void, SelfHealingLocator>['executar'],
+): SelfHealingActionOptions<void, SelfHealingLocator> {
   return {
     componente: 'ConsultaApolicePage',
     descricaoOriginal: 'botao-buscar',
@@ -76,11 +76,11 @@ function criarOpcoes(
 
 test('bloqueia fallback quando a política da operação está desabilitada', async () => {
   const { metadata, anexos } = criarMetadata(['@emissao']);
-  const contexto = criarContextoAutocura(metadata, 'emissao', 'execucao');
+  const contexto = criarContextoSelfHealing(metadata, 'emissao', 'execucao');
   const erroOriginal = new errors.TimeoutError('Locator ausente.');
   let consultasCandidato = 0;
   const candidato = new LocatorFalso(1);
-  const locatorMonitorado: HealingLocator = {
+  const locatorMonitorado: SelfHealingLocator = {
     waitFor: async () => { consultasCandidato++; },
     count: async () => { consultasCandidato++; return candidato.count(); },
     isVisible: async () => { consultasCandidato++; return candidato.isVisible(); },
@@ -101,10 +101,10 @@ test('bloqueia fallback quando a política da operação está desabilitada', as
 
 test('modo diagnóstico sugere candidato sem consultar nem executar o locator candidato', async () => {
   const { metadata, anexos } = criarMetadata(['@cotacao']);
-  const contexto = criarContextoAutocura(metadata, 'cotacao', 'execucao');
+  const contexto = criarContextoSelfHealing(metadata, 'cotacao', 'execucao');
   const erroOriginal = new errors.TimeoutError('Locator ausente.');
   let consultasCandidato = 0;
-  const locatorMonitorado: HealingLocator = {
+  const locatorMonitorado: SelfHealingLocator = {
     waitFor: async () => { consultasCandidato++; },
     count: async () => { consultasCandidato++; return 1; },
     isVisible: async () => { consultasCandidato++; return true; },
@@ -128,10 +128,10 @@ test('modo diagnóstico sugere candidato sem consultar nem executar o locator ca
 
 test('modo permitido executa e anexa a cura somente com candidato único e seguro', async () => {
   const { metadata, anexos } = criarMetadata(['@consulta']);
-  const contexto = criarContextoAutocura(metadata, 'consulta', EXECUCAO_ID);
+  const contexto = criarContextoSelfHealing(metadata, 'consulta', EXECUCAO_ID);
   const locatorOriginal = new LocatorFalso(0, false);
   const locatorCandidato = new LocatorFalso(1);
-  let locatorExecutado: HealingLocator | undefined;
+  let locatorExecutado: SelfHealingLocator | undefined;
 
   await contexto.executar(criarOpcoes(
     locatorOriginal,
@@ -146,13 +146,13 @@ test('modo permitido executa e anexa a cura somente com candidato único e segur
   assert.equal(evento.modo_politica, 'permitida');
   assert.equal(evento.candidatos_avaliados, 1);
   assert.equal(evento.tentativas_fallback, 1);
-  const validacao = validarEventosAutocura([{ evento, origem: 'teste-runtime' }]);
+  const validacao = validarEventosSelfHealing([{ evento, origem: 'teste-runtime' }]);
   assert.equal(validacao.erros.length, 0, validacao.erros.join('\n'));
 });
 
 test('evento não serializa dados internos do locator nem o retorno da ação', async () => {
   const { metadata, anexos } = criarMetadata(['@consulta']);
-  const contexto = criarContextoAutocura(metadata, 'consulta', 'execucao');
+  const contexto = criarContextoSelfHealing(metadata, 'consulta', 'execucao');
   const dadoSensivel = 'SENSITIVE_SENTINEL_NAO_SERIALIZAR';
   const locatorCandidato = Object.assign(new LocatorFalso(1), { valorInterno: dadoSensivel });
 
@@ -171,7 +171,7 @@ test('evento não serializa dados internos do locator nem o retorno da ação', 
 
 test('não executa candidatos quando a busca encontra alternativas ambíguas', async () => {
   const { metadata, anexos } = criarMetadata(['@consulta']);
-  const contexto = criarContextoAutocura(metadata, 'consulta', 'execucao');
+  const contexto = criarContextoSelfHealing(metadata, 'consulta', 'execucao');
   const erroOriginal = new errors.TimeoutError('Locator ausente.');
   let executou = false;
 
@@ -192,7 +192,7 @@ test('não executa candidatos quando a busca encontra alternativas ambíguas', a
 
 test('rejeita candidatos ocultos ou desabilitados', async () => {
   const { metadata, anexos } = criarMetadata(['@consulta']);
-  const contexto = criarContextoAutocura(metadata, 'consulta', 'execucao');
+  const contexto = criarContextoSelfHealing(metadata, 'consulta', 'execucao');
   let executou = false;
 
   await assert.rejects(
@@ -211,8 +211,8 @@ test('rejeita candidatos ocultos ou desabilitados', async () => {
 
 test('preserva quantos candidatos foram avaliados quando a avaliação falha', async () => {
   const { metadata, anexos } = criarMetadata(['@consulta']);
-  const contexto = criarContextoAutocura(metadata, 'consulta', 'execucao');
-  const locatorComErro: HealingLocator = {
+  const contexto = criarContextoSelfHealing(metadata, 'consulta', 'execucao');
+  const locatorComErro: SelfHealingLocator = {
     waitFor: async () => {},
     count: async () => { throw new Error('falha de inspeção'); },
     isVisible: async () => true,
@@ -238,7 +238,7 @@ test('preserva quantos candidatos foram avaliados quando a avaliação falha', a
 test('erro ao anexar após uma ação bem-sucedida não é registrado como falha de locator', async () => {
   const { metadata } = criarMetadata(['@consulta']);
   metadata.attach = async () => { throw new Error('anexo indisponível'); };
-  const contexto = criarContextoAutocura(metadata, 'consulta', 'execucao');
+  const contexto = criarContextoSelfHealing(metadata, 'consulta', 'execucao');
   let executou = false;
 
   await assert.rejects(

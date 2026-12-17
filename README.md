@@ -20,7 +20,7 @@ Esse app não é um ambiente de homologação de uma seguradora.
 flowchart TB
     DOC[("docs/regras-negocio<br/>RN + CA")]
     SPEC["tests/&lt;produto&gt;/&lt;operacao&gt;.spec.ts<br/>cenário + expect"]
-    FIX["fixtures/test.ts<br/>flows + dados + API + contexto de autocura"]
+    FIX["fixtures/test.ts<br/>flows + dados + API + contexto de self-healing"]
     FLOW["flows/&lt;Operacao&gt;Flow.ts<br/>sequência compartilhada"]
     STRAT["flows/produtos/&lt;produto&gt;<br/>Strategy específica"]
     PAGE["pages/common/ e pages/produtos/&lt;produto&gt;<br/>seletores e ações por tela"]
@@ -43,7 +43,7 @@ flowchart TB
     API -. "pré-condições" .-> APP
 
     POLICY[("docs/governanca/<br/>operacoes-criticas.yaml")]
-    HEAL["HealingContext<br/>timeout + locator original ausente"]
+    HEAL["SelfHealingContext<br/>timeout + locator original ausente"]
     EVENT["Evento JSON<br/>anexado ao resultado do teste"]
     FIX -. "contexto explícito" .-> HEAL
     PAGE -. "ações elegíveis" .-> HEAL
@@ -51,16 +51,16 @@ flowchart TB
     HEAL -. "somente se política permitir" .-> PAGE
     HEAL --> EVENT
 
-    EVENT --> JSON["reporters/autocura-json.ts<br/>agregado por projeto"]
+    EVENT --> JSON["reporters/self-healing-json.ts<br/>agregado por projeto"]
     EVENT -. "quando EVIDENCIAS=word" .-> WORD["reporters/evidencia-word.ts<br/>evidência por teste"]
-    JSON --> ART["Artifacts autocura-events-&lt;projeto&gt;"]
-    ART --> GATE["Job validar-autocura<br/>schema · política · reincidência"]
+    JSON --> ART["Artifacts self-healing-events-&lt;projeto&gt;"]
+    ART --> GATE["Job validar-self-healing<br/>schema · política · reincidência"]
 ```
 
 O **spec** diz *o que* testar; o **flow** sabe a *sequência* de telas; a **page** sabe *como* interagir com cada tela.
 O que muda entre os seguros fica isolado na **Strategy** e nas **pages do produto**.
 
-O runtime só considera autocura depois de um timeout de visibilidade e de confirmar que o locator original
+O runtime só considera o self-healing depois de um timeout de visibilidade e de confirmar que o locator original
 não encontrou elementos. A política limita o comportamento por operação: `desabilitada` bloqueia o fallback;
 `diagnostica` registra uma sugestão sem consultar nem executar o candidato; `permitida` avalia os candidatos
 declarados e só executa um único candidato visível e habilitado. Hoje, a política permite execução somente
@@ -148,20 +148,20 @@ Confere pastas, tags, `rastreio(RN, CA)`, imports e seletores fora das pages, e 
 de CAs por produto. Regras completas em [docs/padroes.md](docs/padroes.md#verificação-automática).
 Roda também no CI em todo PR (`.github/workflows/padroes.yml`).
 
-A política de autocura fica em `docs/governanca/operacoes-criticas.yaml`; o contrato do evento fica em
-`schema/evento-autocura.schema.json`. Após alterar a política, taxonomia ou schema, rode
+A política de self-healing fica em `docs/governanca/operacoes-criticas.yaml`; o contrato do evento fica em
+`schema/evento-self-healing.schema.json`. Após alterar a política, taxonomia ou schema, rode
 `npm run regenerar-governanca` para atualizar os artefatos gerados. `npm run verificar` valida schemas,
 política e sincronização; os arquivos gerados não devem ser editados manualmente.
 
 As fixtures criam o contexto por operação e o propagam explicitamente pelos flows e Page Objects. Os
 candidatos precisam ser declarados no Page Object; não há busca heurística de elementos. Ainda não há
-candidatos alternativos cadastrados nas páginas, então nenhuma ação de tela é autocurada. Os eventos são
+candidatos alternativos cadastrados nas páginas, então nenhuma ação de tela usa o self-healing. Os eventos são
 anexados ao resultado do teste. O reporter JSON grava um agregado por projeto em
-`test-results/autocura-events.json`; para validar localmente, rode
-`npm run validar:autocura -- test-results`. Em PR, o CI publica um artifact por projeto executado e o job
+`test-results/self-healing-events.json`; para validar localmente, rode
+`npm run validar:self-healing -- test-results`. Em PR, o CI publica um artifact por projeto executado e o job
 de agregação valida schema, política vigente e reincidência entre testes distintos do mesmo run. Os gates
 do PR cobrem os testes `@smoke` executados naquele workflow, sem histórico entre execuções. Com
-`EVIDENCIAS=word`, cada documento inclui uma seção com as tentativas de autocura daquele teste.
+`EVIDENCIAS=word`, cada documento inclui uma seção com as tentativas de self-healing daquele teste.
 
 ## 4. Gravar navegando na tela
 
@@ -187,11 +187,11 @@ Detalhes em [gravacoes/README.md](gravacoes/README.md).
 | `components/` | Widgets compartilhados entre telas. |
 | `api/SegurosApi.ts` | Pré-condições e chamadas de negócio via API. |
 | `data/` | Factories, pagamentos, planos e regras usadas nos cenários. |
-| `fixtures/test.ts` | Injeta flows, API, massa e contexto de autocura nos testes. |
+| `fixtures/test.ts` | Injeta flows, API, massa e contexto de self-healing nos testes. |
 | `docs/` | Arquitetura, padrões, ADRs, governança e regras de negócio. |
 | `.github/` | Workflows e configuração do Copilot: instruções, skills e agentes. |
 | `scripts/` | Verificadores de padrões e governança e ferramentas de agregação. |
-| `reporters/` | Relatórios HTML/Word e agregado JSON dos eventos de autocura. |
+| `reporters/` | Relatórios HTML/Word e agregado JSON dos eventos de self-healing. |
 | `gravacoes/` | Rascunhos gerados pelo gravador; não versionados. |
 | `test-results/`, `allure-results/` e `evidencias/` | Saídas de execução; não são a estrutura-fonte dos testes. |
 
@@ -241,7 +241,7 @@ num momento importante: `await capturar(page, 'descrição')`.
 | `.github/skills/criar-spec` | Regras → spec seguindo a arquitetura |
 | `.github/skills/criar-page` | Cria/atualiza Page Object |
 | `.github/skills/analisar-falha` | Classifica uma falha e indica onde corrigir |
-| `.github/skills/governar-autocura` | Interpreta eventos e orienta a correção permanente; não executa gates |
+| `.github/skills/governar-self-healing` | Interpreta eventos e orienta a correção permanente; não executa gates |
 | `.github/agents/playwright-test-*.agent.md` | Agentes do Playwright (planner, generator, healer) ajustados ao projeto |
 | `.vscode/mcp.json` | Servidor MCP do Playwright usado pelos agentes |
 | `tests/seed.spec.ts` | Ponto de partida dos agentes (sistema já logado) |
@@ -296,14 +296,14 @@ flowchart TB
     MX --> SET["setup · login 1x, salva sessão"]
     SET --> EX["testes<br/>PR: @smoke · madrugada: tudo · manual: tag escolhida"]
     EX --> REL[("relatórios<br/>HTML · Allure · trace")]
-    EX -- "always()" --> ART["artifact autocura-events-&lt;projeto&gt;"]
-    ART --> AGG["validar-autocura<br/>roda mesmo se testes falharem"]
+    EX -- "always()" --> ART["artifact self-healing-events-&lt;projeto&gt;"]
+    ART --> AGG["validar-self-healing<br/>roda mesmo se testes falharem"]
     AGG --> GATE{"schema · política<br/>reincidência"}
 ```
 
 `.github/workflows/padroes.yml`: `typecheck` + `verificar` em todo PR (segundos, sem acessar o sistema).
 Para bloquear merge fora do padrão: *Settings → Branches → Branch protection → Require status checks* → `padroes`.
-O job `validar-autocura` agrega os artifacts dos projetos executados naquele workflow run; em PR, os gates
+O job `validar-self-healing` agrega os artifacts dos projetos executados naquele workflow run; em PR, os gates
 avaliam os resultados `@smoke`. Não existe histórico persistente de reincidência entre execuções.
 
 `.github/workflows/e2e.yml`:

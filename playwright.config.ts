@@ -3,7 +3,7 @@ import { defineConfig, devices, type ReporterDescription } from '@playwright/tes
 import { env } from './config/env';
 import { authFile } from './config/perfis';
 
-process.env.AUTOCURA_EXECUCAO_ID = randomUUID();
+process.env.SELF_HEALING_EXECUCAO_ID = randomUUID();
 
 // Modo evidência em Word (EVIDENCIAS=word): print por passo + um .docx por teste em evidencias/
 const EVIDENCIA_WORD = (process.env.EVIDENCIAS ?? '').trim().toLowerCase() === 'word';
@@ -14,7 +14,7 @@ const reporters: ReporterDescription[] = [
   ['allure-playwright', { resultsDir: 'allure-results' }],
 ];
 if (EVIDENCIA_WORD) reporters.push(['./reporters/evidencia-word.ts']);
-reporters.push(['./reporters/autocura-json.ts']);
+reporters.push(['./reporters/self-healing-json.ts']);
 
 const produtos = ['itens-pessoais', 'protecao-pessoal', 'consorcio'];
 

@@ -32,7 +32,7 @@ Key principles:
 ### Healer
 - Corrija APENAS seletores e sincronização, e SOMENTE em `pages/`.
 - Investigue o locator original e o candidato registrado; confirme que representam a mesma ação antes de corrigir.
-- Valide que o teste passa pelo locator original, sem depender de autocura.
+- Valide que o teste passa pelo locator original, sem depender de self-healing.
 - É PROIBIDO alterar `expect`, valores esperados, specs ou arquivos de regras para o teste passar.
 - Se o sistema se comporta diferente do critério de aceite (annotation RN/CA do teste), PARE:
   descreva como possível bug (passos, esperado, obtido). Não use test.fixme sem autorização do QA.

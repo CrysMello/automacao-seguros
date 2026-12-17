@@ -1,0 +1,90 @@
+# Self-healing de seletores
+
+## Pergunta inicial: "O self-healing vai utilizar tokens?"
+
+**O self-healing atualmente implementado nao chama um modelo de IA e, portanto, nao consome tokens de IA.** Ela usa verificacoes deterministicas do Playwright para testar locators que ja foram declarados no codigo. Essas verificacoes nao fazem uma chamada ao Copilot, OpenAI ou outro provedor de modelos.
+
+Isso e diferente de usar o Copilot como assistente durante o desenvolvimento. Ter o Copilot Chat no VS Code nao significa que um teste Playwright possa chama-lo durante a execucao.
+
+## O que o self-healing atual faz
+
+O runtime em `utils/self-healing.ts` espera o locator original ficar visivel. Se houver timeout, confirma que o locator original nao encontrou elementos e aplica a politica da operacao:
+
+| Modo | Comportamento |
+|---|---|
+| `desabilitada` | Nao procura alternativas e propaga a falha. |
+| `diagnostica` | Registra uma sugestao estatica, mas nao consulta nem executa o locator candidato. |
+| `permitida` | Avalia apenas candidatos declarados no codigo. So usa um candidato quando ha exatamente um resultado seguro, visivel e habilitado. |
+
+A politica atual esta em `docs/governanca/operacoes-criticas.yaml`:
+
+| Operacao | Modo atual |
+|---|---|
+| Consulta | `permitida` |
+| Cotacao | `diagnostica` |
+| Endosso | `diagnostica` |
+| Emissao | `desabilitada` |
+| Cancelamento | `desabilitada` |
+
+Quando ocorre uma tentativa, o self-healing registra um evento JSON anexado ao resultado do teste. Os reporters podem agregar os eventos para relatorios. Esse registro tambem nao usa tokens de IA.
+
+### Limite importante: nao descobre um seletor desconhecido
+
+Para o self-healing deterministico testar um candidato, esse candidato precisa ter sido escrito previamente no Page Object. Portanto, se um seletor mudar para algo que ninguem cadastrou, a implementacao atual nao consegue inventar ou descobrir a alternativa. Ela tambem nao usa uma heuristica geral para comparar elementos do DOM por semelhanca.
+
+O runtime e os contextos de self-healing estao preparados no projeto, mas, na verificacao do codigo em 2026-12-07, as Pages e Flows nao chamam `executarComSelfHealing`. As acoes existentes continuam usando locators do Playwright diretamente. Assim, hoje o self-healing nao intercepta automaticamente a falha dos seletores dessas paginas.
+
+## Se o botao mudar de lugar
+
+Playwright localiza elementos pelo locator, nao pela posicao em pixels. Se o botao apenas mudar de lugar na tela e continuar com o mesmo papel/nome acessivel, label ou `data-testid`, o locator tende a continuar funcionando. O Playwright tambem faz scroll do elemento para a area visivel antes de interagir.
+
+Pode haver falha se a mudanca de layout deixar o botao oculto, desabilitado, coberto por outro elemento ou fora do contexto esperado pelo teste. Se tambem mudarem o nome acessivel ou o atributo usado pelo locator, o teste pode deixar de encontra-lo. Por isso, locators semanticos e atributos estaveis sao preferiveis a coordenadas e seletores baseados em layout.
+
+Uma mudanca de posicao, por si so, nao exige self-healing. O self-healing seria relevante se o elemento deixasse de corresponder ao locator usado pelo teste.
+
+## Usar o Copilot para sugerir um locator
+
+Em principio, um modelo do Copilot pode analisar o contexto de uma falha e **sugerir** um locator novo. Isso exige uma integracao programatica: o teste precisaria coletar contexto, chamar o modelo e receber uma resposta. O Copilot Chat instalado no VS Code nao e chamado automaticamente pelo Playwright.
+
+Na documentacao consultada para esta conversa, a opcao de SDK para Node.js/TypeScript e o [Microsoft Copilot SDK](https://github.com/microsoft/copilot-sdk), publicado como `@microsoft/copilot-sdk`. Ele oferece acesso programatico ao runtime de agente do Copilot. O uso padrao requer uma assinatura Copilot, exceto quando configurado com uma chave propria de um provedor compativel (BYOK). A autenticacao, disponibilidade para a conta e regras de uso dependem do plano e da configuracao.
+
+Uma chamada a um modelo **consome uso de IA**. A documentacao de [modelos e precos do Copilot](https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing) descreve o uso em tokens e creditos de IA. O impacto depende do modelo e da quantidade de contexto enviado e de resposta gerada. A cota e cobranca aplicaveis devem ser confirmadas no plano da conta ou com o administrador da organizacao.
+
+O SDK nao esta instalado nem configurado neste projeto. O self-healing atual nao chama o SDK nem qualquer outro modelo.
+
+### Fluxo proposto, ainda nao implementado
+
+1. O teste detecta que o locator original falhou.
+2. O codigo coleta somente o contexto minimo necessario: intencao da acao (por exemplo, "botao Buscar") e uma representacao acessivel e sanitizada da pagina.
+3. O modelo sugere um locator, sem executar a acao.
+4. O Playwright valida localmente que a sugestao identifica exatamente um elemento visivel e habilitado.
+5. Se o resultado for ambiguo, invalido ou inseguro, o teste falha sem clicar. A sugestao e o contexto permitido ficam registrados para revisao.
+6. Um desenvolvedor valida e incorpora permanentemente o locator corrigido no Page Object; o teste deve passar sem depender do self-healing por IA.
+
+Esse fluxo e uma proposta de desenho, nao uma funcionalidade existente. Nao se recomenda deixar um modelo clicar automaticamente em qualquer elemento que considere parecido, especialmente em operacoes que possam emitir, alterar ou cancelar uma apolice.
+
+## Privacidade e protecoes necessarias
+
+Paginas de seguros podem conter dados pessoais, de pagamento e de apolices. Antes de integrar qualquer modelo:
+
+- Nao enviar CPF, CNPJ, dados de cartao, conta, credenciais, cookies, tokens de sessao ou dados reais de clientes.
+- Preferir acessibilidade e metadados minimos a enviar o DOM completo ou capturas de tela.
+- Sanitizar o contexto antes de qualquer chamada externa e limitar tamanho, dados e ferramentas disponiveis ao modelo.
+- Manter a decisao de executar a acao sob validacoes deterministicas do Playwright.
+- Falhar de forma segura quando a sugestao nao for unica ou nao puder ser validada.
+- Respeitar a politica por operacao. Emissao e cancelamento estao desabilitados na politica atual; qualquer mudanca deve ser aprovada e refletida na governanca.
+- Registrar a sugestao e a decisao sem guardar dados sensiveis.
+
+## Como verificar disponibilidade do Copilot SDK
+
+1. Consultar o plano Copilot da conta GitHub e, se for uma conta de organizacao, confirmar com o administrador se SDK e uso de modelos estao permitidos.
+2. Consultar as [regras de uso e cobranca](https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing) e os creditos disponiveis.
+3. Seguir o [README do SDK para Node.js/TypeScript](https://github.com/microsoft/copilot-sdk/tree/main/nodejs) e a documentacao de autenticacao do projeto oficial.
+4. Fazer um prototipo isolado com contexto sintetico e limite de uso antes de integrar a chamada aos testes E2E. Mesmo um teste de chamada pode consumir uso de IA.
+
+## Resumo
+
+- **Hoje:** o self-healing nao usa IA nem tokens de modelos; verifica candidatos estaticos por codigo e registra eventos.
+- **Limitacao:** nao descobre automaticamente um seletor novo que nao tenha sido declarado.
+- **Integracao possivel:** usar o Microsoft Copilot SDK para pedir sugestoes quando um locator falhar; chamadas ao modelo consomem uso/créditos conforme o plano.
+- **Recomendacao:** comecar em modo de sugestao e revisao humana, sanitizar os dados enviados e nunca executar uma sugestao ambigua ou uma acao critica sem validacao.

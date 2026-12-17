@@ -19,7 +19,7 @@ import {
 } from 'docx';
 
 const PREFIXO = 'evidencia: ';
-const PREFIXO_AUTOCURA = 'autocura-';
+const PREFIXO_SELF_HEALING = 'self-healing-';
 const FONTE = 'Arial';
 const AZUL = '1F4E79';
 const LARGURA_UTIL = 9638;        // A4 com margens de 2 cm, em DXA
@@ -174,7 +174,7 @@ function titulo(texto: string, tamanho = 26): Paragraph {
   return new Paragraph({ spacing: { before: 240, after: 120 }, keepNext: true, children: [run(texto, { bold: true, size: tamanho, color: AZUL })] });
 }
 
-export interface EventoAutocuraRelatorio {
+export interface EventoSelfHealingRelatorio {
   operacao: string;
   modo_politica: string;
   componente: string;
@@ -189,7 +189,7 @@ function ehRegistro(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }
 
-function ehEventoAutocuraRelatorio(valor: unknown): valor is EventoAutocuraRelatorio {
+function ehEventoSelfHealingRelatorio(valor: unknown): valor is EventoSelfHealingRelatorio {
   if (!ehRegistro(valor)) return false;
   return typeof valor.operacao === 'string'
     && typeof valor.modo_politica === 'string'
@@ -201,11 +201,11 @@ function ehEventoAutocuraRelatorio(valor: unknown): valor is EventoAutocuraRelat
     && typeof valor.tentativas_fallback === 'number';
 }
 
-export function lerEventosAutocura(result: Pick<TestResult, 'attachments'>): { eventos: EventoAutocuraRelatorio[]; erros: string[] } {
-  const eventos: EventoAutocuraRelatorio[] = [];
+export function lerEventosSelfHealing(result: Pick<TestResult, 'attachments'>): { eventos: EventoSelfHealingRelatorio[]; erros: string[] } {
+  const eventos: EventoSelfHealingRelatorio[] = [];
   const erros: string[] = [];
   for (const anexo of result.attachments) {
-    if (!anexo.name.startsWith(PREFIXO_AUTOCURA)) continue;
+    if (!anexo.name.startsWith(PREFIXO_SELF_HEALING)) continue;
     const conteudo = anexo.body
       ?? (anexo.path && fs.existsSync(anexo.path) ? fs.readFileSync(anexo.path) : undefined);
     if (!conteudo) {
@@ -215,7 +215,7 @@ export function lerEventosAutocura(result: Pick<TestResult, 'attachments'>): { e
 
     try {
       const evento: unknown = JSON.parse(conteudo.toString('utf8'));
-      if (!ehEventoAutocuraRelatorio(evento)) {
+      if (!ehEventoSelfHealingRelatorio(evento)) {
         erros.push(`${anexo.name}: estrutura de evento inválida para apresentação.`);
         continue;
       }
@@ -227,7 +227,7 @@ export function lerEventosAutocura(result: Pick<TestResult, 'attachments'>): { e
   return { eventos, erros };
 }
 
-export function linhasEventoAutocura(evento: EventoAutocuraRelatorio): [string, string][] {
+export function linhasEventoSelfHealing(evento: EventoSelfHealingRelatorio): [string, string][] {
   return [
     ['Operação', evento.operacao],
     ['Modo da política', evento.modo_politica],
@@ -319,18 +319,18 @@ class EvidenciaWord implements Reporter {
       );
     }
 
-    const registrosAutocura = lerEventosAutocura(result);
-    corpo.push(titulo('Registros de autocura'));
-    if (!registrosAutocura.eventos.length && !registrosAutocura.erros.length) {
-      corpo.push(new Paragraph({ children: [run('Nenhuma tentativa de autocura foi registrada neste teste.', { italics: true, color: '7F7F7F' })] }));
+    const registrosSelfHealing = lerEventosSelfHealing(result);
+    corpo.push(titulo('Registros de self-healing'));
+    if (!registrosSelfHealing.eventos.length && !registrosSelfHealing.erros.length) {
+      corpo.push(new Paragraph({ children: [run('Nenhuma tentativa de self-healing foi registrada neste teste.', { italics: true, color: '7F7F7F' })] }));
     }
-    registrosAutocura.erros.forEach((erro) => {
+    registrosSelfHealing.erros.forEach((erro) => {
       console.error(`[evidencia-word] ${test.title}: ${erro}`);
       corpo.push(new Paragraph({ children: [run(erro, { color: 'C62828' })] }));
     });
-    registrosAutocura.eventos.forEach((evento, indice) => {
+    registrosSelfHealing.eventos.forEach((evento, indice) => {
       corpo.push(titulo(`Evento ${indice + 1} - ${evento.resultado}`, 22));
-      corpo.push(quadro(linhasEventoAutocura(evento)));
+      corpo.push(quadro(linhasEventoSelfHealing(evento)));
     });
 
     corpo.push(titulo('Passos executados'));

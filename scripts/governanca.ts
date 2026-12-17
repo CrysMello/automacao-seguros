@@ -30,8 +30,8 @@ export type Governanca = {
 const RAIZ = process.cwd();
 const MARCADOR_INICIO = '<!-- BEGIN GENERATED TAGS -->';
 const MARCADOR_FIM = '<!-- END GENERATED TAGS -->';
-export const ARQUIVO_SCHEMA_EVENTO = path.join(RAIZ, 'schema', 'evento-autocura.schema.json');
-export const ARQUIVO_TIPO_EVENTO = path.join(RAIZ, 'utils', 'evento-autocura.generated.ts');
+export const ARQUIVO_SCHEMA_EVENTO_SELF_HEALING = path.join(RAIZ, 'schema', 'evento-self-healing.schema.json');
+export const ARQUIVO_TIPO_EVENTO_SELF_HEALING = path.join(RAIZ, 'utils', 'evento-self-healing.generated.ts');
 export const ARQUIVO_POLITICA_GERADA = path.join(RAIZ, 'utils', 'governanca.generated.ts');
 const ajv = new Ajv({ allErrors: true });
 
@@ -204,24 +204,24 @@ export function atualizarBlocoTags(markdown: string, taxonomia: TaxonomiaTags): 
 
 export function validarSchemaEvento(): string[] {
   const erros: string[] = [];
-  const schema = lerJson('schema/evento-autocura.schema.json', erros);
+  const schema = lerJson('schema/evento-self-healing.schema.json', erros);
   if (!schema || typeof schema !== 'object') return erros;
 
   if (!ajv.validateSchema(schema)) {
-    erros.push(`schema/evento-autocura.schema.json: definicao invalida: ${ajv.errorsText(ajv.errors, { separator: '; ' })}`);
+    erros.push(`schema/evento-self-healing.schema.json: definicao invalida: ${ajv.errorsText(ajv.errors, { separator: '; ' })}`);
     return erros;
   }
 
   try {
     ajv.compile(schema);
   } catch (e) {
-    erros.push(`schema/evento-autocura.schema.json: nao foi possivel compilar: ${e instanceof Error ? e.message : String(e)}`);
+    erros.push(`schema/evento-self-healing.schema.json: nao foi possivel compilar: ${e instanceof Error ? e.message : String(e)}`);
   }
   return erros;
 }
 
 export function gerarTipoEvento(): Promise<string> {
-  return compileFromFile(ARQUIVO_SCHEMA_EVENTO, {
+  return compileFromFile(ARQUIVO_SCHEMA_EVENTO_SELF_HEALING, {
     bannerComment: '// Gerado por scripts/gerar-governanca.ts; nao edite manualmente.',
   });
 }
@@ -234,13 +234,13 @@ export async function validarArtefatosGovernanca(governanca: Governanca): Promis
   try {
     tipoEventoEsperado = (await gerarTipoEvento()).replace(/\r\n/g, '\n');
   } catch (e) {
-    erros.push(`schema/evento-autocura.schema.json: falha ao gerar tipos: ${e instanceof Error ? e.message : String(e)}`);
+    erros.push(`schema/evento-self-healing.schema.json: falha ao gerar tipos: ${e instanceof Error ? e.message : String(e)}`);
     return erros;
   }
-  if (!fs.existsSync(ARQUIVO_TIPO_EVENTO)) {
-    erros.push('utils/evento-autocura.generated.ts ausente; rode npm run regenerar-governanca.');
+  if (!fs.existsSync(ARQUIVO_TIPO_EVENTO_SELF_HEALING)) {
+    erros.push('utils/evento-self-healing.generated.ts ausente; rode npm run regenerar-governanca.');
   } else {
-    const tipoEventoAtual = fs.readFileSync(ARQUIVO_TIPO_EVENTO, 'utf8').replace(/\r\n/g, '\n');
+    const tipoEventoAtual = fs.readFileSync(ARQUIVO_TIPO_EVENTO_SELF_HEALING, 'utf8').replace(/\r\n/g, '\n');
     if (tipoEventoAtual !== tipoEventoEsperado) {
       erros.push('tipos gerados estao dessincronizados do schema; rode npm run regenerar-governanca.');
     }
@@ -268,7 +268,7 @@ export function renderizarPoliticaTS(politica: PoliticaOperacoes): string {
   const hash = createHash('sha256').update(canonica, 'utf8').digest('hex');
   const linhas = [
     '// Gerado por scripts/gerar-governanca.ts; nao edite manualmente.',
-    'export const POLITICA_AUTOCURA = {',
+    'export const POLITICA_SELF_HEALING = {',
     `  versao: ${politica.versao},`,
     '  operacoes: {',
     ...operacoes.flatMap(({ id, modo, motivo }) => [
@@ -280,9 +280,9 @@ export function renderizarPoliticaTS(politica: PoliticaOperacoes): string {
     '  },',
     '} as const;',
     '',
-    'export type OperacaoAutocura = keyof typeof POLITICA_AUTOCURA.operacoes;',
-    'export type ModoAutocura = typeof POLITICA_AUTOCURA.operacoes[OperacaoAutocura]["modo"];',
-    `export const POLITICA_AUTOCURA_HASH = ${JSON.stringify(`sha256:${hash}`)};`,
+    'export type OperacaoSelfHealing = keyof typeof POLITICA_SELF_HEALING.operacoes;',
+    'export type ModoSelfHealing = typeof POLITICA_SELF_HEALING.operacoes[OperacaoSelfHealing]["modo"];',
+    `export const POLITICA_SELF_HEALING_HASH = ${JSON.stringify(`sha256:${hash}`)};`,
     '',
   ];
   return linhas.join('\n');

@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EventoAutocura } from '../utils/evento-autocura.generated';
-import { POLITICA_AUTOCURA_HASH } from '../utils/governanca.generated';
-import { validarEventosAutocura } from './autocura-validacao';
+import { EventoSelfHealing } from '../utils/evento-self-healing.generated';
+import { POLITICA_SELF_HEALING_HASH } from '../utils/governanca.generated';
+import { validarEventosSelfHealing } from './self-healing-validacao';
 
-function eventoValido(overrides: Partial<EventoAutocura> = {}): EventoAutocura {
+function eventoValido(overrides: Partial<EventoSelfHealing> = {}): EventoSelfHealing {
   return {
     versao_schema: 1,
     execucao_id: 'a7e2ca4f-ae60-4ed7-9e90-06639a4eebc3',
     identidade: `sha256:${'a'.repeat(64)}`,
     politica_versao: 1,
-    politica_hash: POLITICA_AUTOCURA_HASH,
+    politica_hash: POLITICA_SELF_HEALING_HASH,
     modo_politica: 'permitida',
     operacao: 'consulta',
     componente: 'ConsultaApolicePage',
@@ -27,13 +27,13 @@ function eventoValido(overrides: Partial<EventoAutocura> = {}): EventoAutocura {
 }
 
 test('aceita evento curado válido com a política vigente', () => {
-  const resultado = validarEventosAutocura([{ evento: eventoValido(), origem: 'job-1' }]);
+  const resultado = validarEventosSelfHealing([{ evento: eventoValido(), origem: 'job-1' }]);
   assert.equal(resultado.erros.length, 0);
   assert.equal(resultado.curados, 1);
 });
 
 test('rejeita cura declarada para uma operação diagnóstica', () => {
-  const resultado = validarEventosAutocura([{
+  const resultado = validarEventosSelfHealing([{
     evento: eventoValido({ operacao: 'cotacao', modo_politica: 'diagnostica' }),
     origem: 'job-1',
   }]);
@@ -43,7 +43,7 @@ test('rejeita cura declarada para uma operação diagnóstica', () => {
 test('rejeita evento fora do schema ou com hash de política desatualizado', () => {
   const eventoDesatualizado = eventoValido({ politica_hash: `sha256:${'b'.repeat(64)}` });
   const eventoInvalido = eventoValido({ componente: '' });
-  const resultado = validarEventosAutocura([
+  const resultado = validarEventosSelfHealing([
     { evento: eventoDesatualizado, origem: 'job-1' },
     { evento: eventoInvalido, origem: 'job-2' },
   ]);
@@ -52,7 +52,7 @@ test('rejeita evento fora do schema ou com hash de política desatualizado', () 
 });
 
 test('valida o resultado esperado para o modo de cada operação', () => {
-  const resultado = validarEventosAutocura([{
+  const resultado = validarEventosSelfHealing([{
     evento: eventoValido({
       operacao: 'cancelamento',
       modo_politica: 'desabilitada',
@@ -73,7 +73,7 @@ test('bloqueia reincidência do mesmo locator em testes distintos', () => {
     teste: { arquivo: 'tests/consulta-outro.spec.ts', titulo: 'Consulta > CT02' },
   });
 
-  const resultado = validarEventosAutocura([
+  const resultado = validarEventosSelfHealing([
     { evento: primeiro, origem: 'job-1' },
     { evento: segundo, origem: 'job-2' },
   ]);
@@ -90,9 +90,9 @@ test('rejeita agregado de projeto que mistura IDs de execução', () => {
     execucao_id: '13d647ba-063b-420b-88fc-2314594e9077',
     identidade: `sha256:${'b'.repeat(64)}`,
   });
-  const resultado = validarEventosAutocura([
-    { evento: primeiro, origem: 'artifact/autocura-events.json' },
-    { evento: segundo, origem: 'artifact/autocura-events.json' },
+  const resultado = validarEventosSelfHealing([
+    { evento: primeiro, origem: 'artifact/self-healing-events.json' },
+    { evento: segundo, origem: 'artifact/self-healing-events.json' },
   ]);
   assert.ok(resultado.erros.some((erro) => erro.includes('mistura 2 IDs de execução')));
 });
@@ -103,16 +103,16 @@ test('rejeita agregado de projeto que mistura nomes de projeto', () => {
     projeto: 'protecao-pessoal',
     identidade: `sha256:${'b'.repeat(64)}`,
   });
-  const resultado = validarEventosAutocura([
-    { evento: primeiro, origem: 'artifact/autocura-events.json' },
-    { evento: segundo, origem: 'artifact/autocura-events.json' },
+  const resultado = validarEventosSelfHealing([
+    { evento: primeiro, origem: 'artifact/self-healing-events.json' },
+    { evento: segundo, origem: 'artifact/self-healing-events.json' },
   ]);
   assert.ok(resultado.erros.some((erro) => erro.includes('mistura projetos')));
 });
 
 test('não conta a repetição do mesmo teste como reincidência', () => {
   const evento = eventoValido();
-  const resultado = validarEventosAutocura([
+  const resultado = validarEventosSelfHealing([
     { evento, origem: 'tentativa-1' },
     { evento, origem: 'tentativa-2' },
   ]);

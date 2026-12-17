@@ -65,12 +65,12 @@ jobs:
           fi
           npx playwright test "${ARGS[@]}"
 
-      - name: Publicar agregado de autocura (${{ matrix.projeto }})
+      - name: Publicar agregado de self-healing (${{ matrix.projeto }})
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: autocura-events-${{ matrix.projeto }}
-          path: test-results/autocura-events.json
+          name: self-healing-events-${{ matrix.projeto }}
+          path: test-results/self-healing-events.json
           if-no-files-found: error
           retention-days: 14
 
@@ -93,7 +93,7 @@ jobs:
             allure-results/
           retention-days: 14
 
-  validar-autocura:
+  validar-self-healing:
     needs: [definir, testes]
     if: always() && needs.definir.outputs.projetos != '[]'
     runs-on: ubuntu-latest
@@ -105,8 +105,8 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v4
         with:
-          pattern: autocura-events-*
+          pattern: self-healing-events-*
           path: relatorios-e2e
       # Agrega somente artifacts deste workflow run; não consulta histórico de execuções.
       - name: Validar eventos, política e reincidência
-        run: npm run validar:autocura -- relatorios-e2e
+        run: npm run validar:self-healing -- relatorios-e2e

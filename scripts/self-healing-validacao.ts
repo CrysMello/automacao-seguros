@@ -1,23 +1,23 @@
 import Ajv from 'ajv';
-import type { EventoAutocura } from '../utils/evento-autocura.generated';
-import { POLITICA_AUTOCURA, POLITICA_AUTOCURA_HASH } from '../utils/governanca.generated';
-import type { ModoAutocura, OperacaoAutocura } from '../utils/governanca.generated';
-import schemaEvento from '../schema/evento-autocura.schema.json';
+import type { EventoSelfHealing } from '../utils/evento-self-healing.generated';
+import { POLITICA_SELF_HEALING, POLITICA_SELF_HEALING_HASH } from '../utils/governanca.generated';
+import type { ModoSelfHealing, OperacaoSelfHealing } from '../utils/governanca.generated';
+import schemaEvento from '../schema/evento-self-healing.schema.json';
 
 export interface EventoComOrigem {
   readonly evento: unknown;
   readonly origem: string;
 }
 
-export interface ResultadoValidacaoAutocura {
+export interface ResultadoValidacaoSelfHealing {
   readonly total: number;
   readonly curados: number;
-  readonly eventos: EventoAutocura[];
+  readonly eventos: EventoSelfHealing[];
   readonly erros: string[];
 }
 
 const validarSchema = new Ajv({ allErrors: true }).compile(schemaEvento);
-const RESULTADOS_POR_MODO: Record<ModoAutocura, readonly EventoAutocura['resultado'][]> = {
+const RESULTADOS_POR_MODO: Record<ModoSelfHealing, readonly EventoSelfHealing['resultado'][]> = {
   desabilitada: ['bloqueado_por_politica', 'falha'],
   diagnostica: ['candidato_sugerido', 'candidatos_ambiguos', 'sem_candidato', 'falha'],
   permitida: ['curado', 'candidatos_ambiguos', 'sem_candidato', 'falha'],
@@ -27,20 +27,20 @@ function ehRegistro(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }
 
-function chaveTeste(evento: EventoAutocura): string {
+function chaveTeste(evento: EventoSelfHealing): string {
   return JSON.stringify([evento.teste.arquivo, evento.teste.titulo, evento.projeto]);
 }
 
-function descreverEvento(evento: EventoAutocura): string {
+function descreverEvento(evento: EventoSelfHealing): string {
   const candidato = evento.locator_candidato ?? '(sem candidato)';
-  const politica = POLITICA_AUTOCURA.operacoes[evento.operacao as OperacaoAutocura];
+  const politica = POLITICA_SELF_HEALING.operacoes[evento.operacao as OperacaoSelfHealing];
   const regra = politica ? `${politica.modo}: ${politica.motivo}` : 'operação sem política';
   return `${evento.projeto} | ${evento.teste.arquivo} :: ${evento.teste.titulo} | ${evento.operacao} | política=${regra} | ${evento.componente} | locator="${evento.locator_original}" -> "${candidato}"`;
 }
 
-export function validarEventosAutocura(registros: readonly EventoComOrigem[]): ResultadoValidacaoAutocura {
+export function validarEventosSelfHealing(registros: readonly EventoComOrigem[]): ResultadoValidacaoSelfHealing {
   const erros: string[] = [];
-  const eventosValidos: EventoAutocura[] = [];
+  const eventosValidos: EventoSelfHealing[] = [];
   const execucoesPorOrigem = new Map<string, Set<string>>();
   const projetosPorOrigem = new Map<string, Set<string>>();
   let curados = 0;
@@ -57,7 +57,7 @@ export function validarEventosAutocura(registros: readonly EventoComOrigem[]): R
       continue;
     }
 
-    const eventoTipado = evento as unknown as EventoAutocura;
+    const eventoTipado = evento as unknown as EventoSelfHealing;
     eventosValidos.push(eventoTipado);
     const execucoes = execucoesPorOrigem.get(origem) ?? new Set<string>();
     execucoes.add(eventoTipado.execucao_id);
@@ -66,15 +66,15 @@ export function validarEventosAutocura(registros: readonly EventoComOrigem[]): R
     projetos.add(eventoTipado.projeto);
     projetosPorOrigem.set(origem, projetos);
 
-    if (eventoTipado.politica_versao !== POLITICA_AUTOCURA.versao) {
-      erros.push(`${origem}: política versão ${eventoTipado.politica_versao} difere da versão vigente ${POLITICA_AUTOCURA.versao} (${descreverEvento(eventoTipado)}).`);
+    if (eventoTipado.politica_versao !== POLITICA_SELF_HEALING.versao) {
+      erros.push(`${origem}: política versão ${eventoTipado.politica_versao} difere da versão vigente ${POLITICA_SELF_HEALING.versao} (${descreverEvento(eventoTipado)}).`);
     }
-    if (eventoTipado.politica_hash !== POLITICA_AUTOCURA_HASH) {
+    if (eventoTipado.politica_hash !== POLITICA_SELF_HEALING_HASH) {
       erros.push(`${origem}: hash de política não corresponde à política vigente (${descreverEvento(eventoTipado)}).`);
     }
 
-    const operacao = eventoTipado.operacao as OperacaoAutocura;
-    const politica = POLITICA_AUTOCURA.operacoes[operacao];
+    const operacao = eventoTipado.operacao as OperacaoSelfHealing;
+    const politica = POLITICA_SELF_HEALING.operacoes[operacao];
     if (!politica) {
       erros.push(`${origem}: operação "${eventoTipado.operacao}" não existe na política.`);
       continue;
@@ -113,10 +113,10 @@ export function validarEventosAutocura(registros: readonly EventoComOrigem[]): R
     }
   }
 
-  const testesPorIdentidade = new Map<string, Map<string, EventoAutocura>>();
+  const testesPorIdentidade = new Map<string, Map<string, EventoSelfHealing>>();
   for (const evento of eventosValidos) {
     if (evento.resultado !== 'curado') continue;
-    const testes = testesPorIdentidade.get(evento.identidade) ?? new Map<string, EventoAutocura>();
+    const testes = testesPorIdentidade.get(evento.identidade) ?? new Map<string, EventoSelfHealing>();
     testes.set(chaveTeste(evento), evento);
     testesPorIdentidade.set(evento.identidade, testes);
   }

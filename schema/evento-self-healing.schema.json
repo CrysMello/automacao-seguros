@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "EventoAutocura",
+  "title": "EventoSelfHealing",
   "description": "Evento sanitizado anexado ao resultado de um teste Playwright.",
   "type": "object",
   "additionalProperties": false,

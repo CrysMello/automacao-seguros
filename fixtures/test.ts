@@ -7,7 +7,7 @@ import { CancelamentoFlow } from '../flows/CancelamentoFlow';
 import { SegurosApi } from '../api/SegurosApi';
 import { novoSegurado } from '../data/factories';
 import { Segurado } from '../data/types';
-import { criarContextoAutocura } from '../utils/resilient-locator';
+import { criarContextoSelfHealing } from '../utils/self-healing';
 import { AutomovelCotacaoFlow } from '../flows/produtos/automovel/AutomovelCotacaoFlow';
 
 /**
@@ -26,35 +26,35 @@ type Fixtures = {
 };
 
 type WorkerFixtures = {
-  autocuraExecucaoId: string;
+  selfHealingExecucaoId: string;
 };
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
-  autocuraExecucaoId: [async ({}, use) => {
-    const execucaoId = process.env.AUTOCURA_EXECUCAO_ID;
-    if (!execucaoId) throw new Error('ID da execução de autocura ausente; carregue a configuração do Playwright.');
+  selfHealingExecucaoId: [async ({}, use) => {
+    const execucaoId = process.env.SELF_HEALING_EXECUCAO_ID;
+    if (!execucaoId) throw new Error('ID da execução de self-healing ausente; carregue a configuração do Playwright.');
     await use(execucaoId);
   }, { scope: 'worker' }],
 
-  cotacao: async ({ page, autocuraExecucaoId }, use, testInfo) => {
-    const autocura = criarContextoAutocura(testInfo, 'cotacao', autocuraExecucaoId);
-    await use(new CotacaoFlow(page, autocura));
+  cotacao: async ({ page, selfHealingExecucaoId }, use, testInfo) => {
+    const selfHealing = criarContextoSelfHealing(testInfo, 'cotacao', selfHealingExecucaoId);
+    await use(new CotacaoFlow(page, selfHealing));
   },
-  emissao: async ({ page, autocuraExecucaoId }, use, testInfo) => {
-    const autocura = criarContextoAutocura(testInfo, 'emissao', autocuraExecucaoId);
-    await use(new EmissaoFlow(page, autocura));
+  emissao: async ({ page, selfHealingExecucaoId }, use, testInfo) => {
+    const selfHealing = criarContextoSelfHealing(testInfo, 'emissao', selfHealingExecucaoId);
+    await use(new EmissaoFlow(page, selfHealing));
   },
-  consulta: async ({ page, autocuraExecucaoId }, use, testInfo) => {
-    const autocura = criarContextoAutocura(testInfo, 'consulta', autocuraExecucaoId);
-    await use(new ConsultaFlow(page, autocura));
+  consulta: async ({ page, selfHealingExecucaoId }, use, testInfo) => {
+    const selfHealing = criarContextoSelfHealing(testInfo, 'consulta', selfHealingExecucaoId);
+    await use(new ConsultaFlow(page, selfHealing));
   },
-  endosso: async ({ page, autocuraExecucaoId }, use, testInfo) => {
-    const autocura = criarContextoAutocura(testInfo, 'endosso', autocuraExecucaoId);
-    await use(new EndossoFlow(page, autocura));
+  endosso: async ({ page, selfHealingExecucaoId }, use, testInfo) => {
+    const selfHealing = criarContextoSelfHealing(testInfo, 'endosso', selfHealingExecucaoId);
+    await use(new EndossoFlow(page, selfHealing));
   },
-  cancelamento: async ({ page, autocuraExecucaoId }, use, testInfo) => {
-    const autocura = criarContextoAutocura(testInfo, 'cancelamento', autocuraExecucaoId);
-    await use(new CancelamentoFlow(page, autocura));
+  cancelamento: async ({ page, selfHealingExecucaoId }, use, testInfo) => {
+    const selfHealing = criarContextoSelfHealing(testInfo, 'cancelamento', selfHealingExecucaoId);
+    await use(new CancelamentoFlow(page, selfHealing));
   },
 
   // Massa nova a cada teste

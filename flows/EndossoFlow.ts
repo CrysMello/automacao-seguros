@@ -4,7 +4,7 @@ import { ConsultaFlow } from './ConsultaFlow';
 import { Beneficiario } from '../data/types';
 import { EndossoPage, ResultadoEndosso } from '../pages/common/EndossoPage';
 import { BeneficiarioPage } from '../pages/produtos/consorcio/BeneficiarioPage';
-import { HealingContext } from '../utils/resilient-locator';
+import { SelfHealingContext } from '../utils/self-healing';
 
 export type { ResultadoEndosso };
 
@@ -17,9 +17,9 @@ export class EndossoFlow {
   private readonly consulta: ConsultaFlow;
   private readonly endosso: EndossoPage;
 
-  constructor(private readonly page: Page, private readonly autocura: HealingContext) {
-    this.consulta = new ConsultaFlow(page, autocura);
-    this.endosso = new EndossoPage(page, autocura);
+  constructor(private readonly page: Page, private readonly selfHealing: SelfHealingContext) {
+    this.consulta = new ConsultaFlow(page, selfHealing);
+    this.endosso = new EndossoPage(page, selfHealing);
   }
 
   async alterarDadosCadastrais(
@@ -41,7 +41,7 @@ export class EndossoFlow {
       await passo(this.page, 'Abrir a apólice', () => this.consulta.abrirApolice(numeroApolice));
       await passo(this.page, 'Iniciar endosso de inclusão de beneficiário', () => this.endosso.iniciar('Inclusão de beneficiário'));
       await passo(this.page, 'Preencher dados do beneficiário', () =>
-        new BeneficiarioPage(this.page, this.autocura).incluir(beneficiario));
+        new BeneficiarioPage(this.page, this.selfHealing).incluir(beneficiario));
       await passo(this.page, 'Confirmar endosso', () => this.endosso.confirmar());
       return this.endosso.lerResultado();
     });

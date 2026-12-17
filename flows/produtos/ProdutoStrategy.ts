@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test';
 import { CodigoProduto } from '../../data/types';
-import { HealingContext } from '../../utils/resilient-locator';
+import { SelfHealingContext } from '../../utils/self-healing';
 
 /**
  * Padrão Strategy: cada produto implementa APENAS o que é diferente.
@@ -13,7 +13,7 @@ export interface ProdutoStrategy {
   /** Código usado na API. */
   readonly codigo: CodigoProduto;
   /** Campos exclusivos do produto na tela de COTAÇÃO (antes de calcular). */
-  preencherDadosCotacao(page: Page, autocura: HealingContext): Promise<void>;
+  preencherDadosCotacao(page: Page, selfHealing: SelfHealingContext): Promise<void>;
   /** Etapa(s) exclusiva(s) do produto na PROPOSTA (após os dados pessoais). */
-  preencherDadosProposta(page: Page, autocura: HealingContext): Promise<void>;
+  preencherDadosProposta(page: Page, selfHealing: SelfHealingContext): Promise<void>;
 }

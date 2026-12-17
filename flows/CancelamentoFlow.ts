@@ -2,7 +2,7 @@ import { Page } from '@playwright/test';
 import { grupo, passo } from '../utils/evidencia';
 import { ConsultaFlow } from './ConsultaFlow';
 import { CancelamentoPage, MotivoCancelamento, ResultadoCancelamento } from '../pages/common/CancelamentoPage';
-import { HealingContext } from '../utils/resilient-locator';
+import { SelfHealingContext } from '../utils/self-healing';
 
 export type { MotivoCancelamento, ResultadoCancelamento };
 
@@ -11,9 +11,9 @@ export class CancelamentoFlow {
   private readonly consulta: ConsultaFlow;
   private readonly cancelamento: CancelamentoPage;
 
-  constructor(private readonly page: Page, private readonly autocura: HealingContext) {
-    this.consulta = new ConsultaFlow(page, autocura);
-    this.cancelamento = new CancelamentoPage(page, autocura);
+  constructor(private readonly page: Page, private readonly selfHealing: SelfHealingContext) {
+    this.consulta = new ConsultaFlow(page, selfHealing);
+    this.cancelamento = new CancelamentoPage(page, selfHealing);
   }
 
   async cancelar(numeroApolice: string, motivo: MotivoCancelamento): Promise<ResultadoCancelamento> {

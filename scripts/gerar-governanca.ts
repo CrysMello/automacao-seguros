@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  ARQUIVO_TIPO_EVENTO,
+  ARQUIVO_TIPO_EVENTO_SELF_HEALING,
   ARQUIVO_POLITICA_GERADA,
   atualizarBlocoTags,
   carregarGovernanca,
@@ -27,10 +27,10 @@ async function main(): Promise<void> {
   const politicaGerada = renderizarPoliticaTS(governanca.politica);
   escreverSeDiferente(arquivo, original.replace(/\r\n/g, '\n'), atualizado, 'Tabela de tags atualizada em docs/padroes.md.');
   escreverSeDiferente(
-    ARQUIVO_TIPO_EVENTO,
-    fs.existsSync(ARQUIVO_TIPO_EVENTO) ? fs.readFileSync(ARQUIVO_TIPO_EVENTO, 'utf8').replace(/\r\n/g, '\n') : '',
+    ARQUIVO_TIPO_EVENTO_SELF_HEALING,
+    fs.existsSync(ARQUIVO_TIPO_EVENTO_SELF_HEALING) ? fs.readFileSync(ARQUIVO_TIPO_EVENTO_SELF_HEALING, 'utf8').replace(/\r\n/g, '\n') : '',
     tipoGerado,
-    'Tipos de evento atualizados em utils/evento-autocura.generated.ts.',
+    'Tipos de evento atualizados em utils/evento-self-healing.generated.ts.',
   );
   escreverSeDiferente(
     ARQUIVO_POLITICA_GERADA,

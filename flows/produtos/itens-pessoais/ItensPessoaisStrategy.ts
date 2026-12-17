@@ -2,7 +2,7 @@ import { Page } from '@playwright/test';
 import { ProdutoStrategy } from '../ProdutoStrategy';
 import { ItemSegurado } from '../../../data/types';
 import { ItemSeguradoPage } from '../../../pages/produtos/itens-pessoais/ItemSeguradoPage';
-import { HealingContext } from '../../../utils/resilient-locator';
+import { SelfHealingContext } from '../../../utils/self-healing';
 
 export class ItensPessoaisStrategy implements ProdutoStrategy {
   readonly nomeNaTela = 'Itens Pessoais';
@@ -10,11 +10,11 @@ export class ItensPessoaisStrategy implements ProdutoStrategy {
 
   constructor(readonly item: ItemSegurado) {}
 
-  async preencherDadosCotacao(page: Page, autocura: HealingContext): Promise<void> {
-    await new ItemSeguradoPage(page, autocura).preencherCotacao(this.item);
+  async preencherDadosCotacao(page: Page, selfHealing: SelfHealingContext): Promise<void> {
+    await new ItemSeguradoPage(page, selfHealing).preencherCotacao(this.item);
   }
 
-  async preencherDadosProposta(page: Page, autocura: HealingContext): Promise<void> {
-    await new ItemSeguradoPage(page, autocura).preencherProposta(this.item);
+  async preencherDadosProposta(page: Page, selfHealing: SelfHealingContext): Promise<void> {
+    await new ItemSeguradoPage(page, selfHealing).preencherProposta(this.item);
   }
 }

@@ -3,7 +3,7 @@
 /**
  * Evento sanitizado anexado ao resultado de um teste Playwright.
  */
-export interface EventoAutocura {
+export interface EventoSelfHealing {
   versao_schema: 1;
   execucao_id: string;
   identidade: string;
