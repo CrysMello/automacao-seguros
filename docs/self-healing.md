@@ -16,7 +16,7 @@ O agente customizado `playwright-test-healer`, em `.github/agents/playwright-tes
 
 ### Permissao separada do agente
 
-A politica canonica define `healer.permissao` independentemente do `modo` do runtime. Ela orienta o agente customizado, mas nao e uma barreira tecnica contra edicoes locais; a validacao de patches em PR pertence a uma fase posterior. `permitida` autoriza somente propor um patch para revisao humana, sem criar ou mesclar PR.
+A politica canonica define `healer.permissao` independentemente do `modo` do runtime. Ela orienta o agente customizado, mas nao e uma barreira tecnica contra edicoes locais. O gate de diff em PR valida o patch rotulado; a protecao da branch que tornaria o check obrigatorio ainda precisa ser configurada. `permitida` autoriza somente propor um patch para revisao humana, sem criar ou mesclar PR.
 
 | Operacao | Permissao do Healer | Limite |
 |---|---|---|
@@ -42,13 +42,24 @@ Registre separadamente o retry observado no relatorio do Playwright e o numero d
 
 O protocolo esta preparado, mas a evidencia da Fase 3 ainda esta pendente; ate a reexecucao do teste afetado em homologacao, nao se pode afirmar que a correcao passou na primeira tentativa.
 
+### Responsabilidades, evidencias e aprovacao
+
+- **Healer:** analisa a falha e pode propor um patch somente para operacao `permitida`; nao cria nem mescla PR.
+- **QA:** confirma o erro original, sanitiza a evidencia, verifica equivalencia do locator e executa a revalidacao em homologacao sem retries. Registra separadamente o retry do Playwright e o numero de iteracoes do Healer.
+- **Revisor humano:** verifica escopo, regra de negocio, Page Object, evidencia e resultado da primeira tentativa; aprova ou solicita ajustes. O merge automatico nao e permitido pelo fluxo.
+- **CI:** `padroes.yml` valida tipos e convencoes em PR; `healer-pr-gate.yml` valida o diff rotulado; o job de eventos do workflow E2E valida apenas eventos do run atual. Sao verificacoes separadas.
+
+O workflow E2E atual executa manualmente apenas o projeto Automovel da demonstracao Tricentis; nao ha execucao de E2E de seguros em PR ou agendada. Quando executado, `self-healing-events-<projeto>` e `relatorio-<projeto>` (incluindo traces e resultados) ficam retidos por 14 dias; `evidencias-word-<projeto>` e opcional e fica retido por 90 dias. Os artifacts sao acessiveis a usuarios que podem visualizar a execucao e seus artifacts no repositorio. Antes de compartilhar traces, screenshots ou documentos Word, QA e revisores devem verificar dados pessoais e manter apenas evidencias sanitizadas no PR. Saidas locais em `test-results/`, `allure-results/` e `evidencias/` nao devem ser commitadas.
+
+**Aprovacao de equipe pendente:** o limite tecnico e o processo estao documentados, mas a branch `main` ainda nao exige o check do Healer nem revisao humana; tambem nao ha CODEOWNERS. A configuracao da protecao da branch, a criacao do label `healer:consulta` e a aprovacao dos responsaveis precisam ser concluidas por um administrador no GitHub.
+
 ## Pergunta inicial: "O self-healing vai utilizar tokens?"
 
 **O self-healing atualmente implementado nao chama um modelo de IA e, portanto, nao consome tokens de IA.** Ela usa verificacoes deterministicas do Playwright para testar locators que ja foram declarados no codigo. Essas verificacoes nao fazem uma chamada ao Copilot, OpenAI ou outro provedor de modelos.
 
 Isso e diferente de usar o Copilot como assistente durante o desenvolvimento. Ter o Copilot Chat no VS Code nao significa que um teste Playwright possa chama-lo durante a execucao.
 
-## O que o self-healing atual faz
+## O que o runtime faz quando invocado explicitamente
 
 O runtime em `utils/self-healing.ts` espera o locator original ficar visivel. Se houver timeout, confirma que o locator original nao encontrou elementos e aplica a politica da operacao:
 
@@ -74,7 +85,7 @@ Quando ocorre uma tentativa, o self-healing registra um evento JSON anexado ao r
 
 Para o self-healing deterministico testar um candidato, esse candidato precisa ter sido escrito previamente no Page Object. Portanto, se um seletor mudar para algo que ninguem cadastrou, a implementacao atual nao consegue inventar ou descobrir a alternativa. Ela tambem nao usa uma heuristica geral para comparar elementos do DOM por semelhanca.
 
-O runtime e os contextos de self-healing estao preparados no projeto, mas, na verificacao do codigo em 2026-12-07, as Pages e Flows nao chamam `executarComSelfHealing`. As acoes existentes continuam usando locators do Playwright diretamente. Assim, hoje o self-healing nao intercepta automaticamente a falha dos seletores dessas paginas.
+O runtime e os contextos de self-healing estao preparados no projeto, mas, na verificacao do codigo em 2026-12-17, as Pages e Flows nao chamam `executarComSelfHealing`. As acoes existentes continuam usando locators do Playwright diretamente. Assim, hoje o self-healing nao intercepta automaticamente a falha dos seletores dessas paginas.
 
 ## Se o botao mudar de lugar
 
@@ -126,7 +137,8 @@ Paginas de seguros podem conter dados pessoais, de pagamento e de apolices. Ante
 
 ## Resumo
 
-- **Hoje:** o self-healing nao usa IA nem tokens de modelos; verifica candidatos estaticos por codigo e registra eventos.
+- **Runtime:** quando invocado explicitamente, nao usa IA nem tokens de modelos; verifica somente candidatos estaticos declarados e registra eventos.
+- **Jornadas atuais:** as Pages nao invocam o runtime, portanto os E2E de seguros nao fazem autocorrecao automatica nem geram eventos de runtime.
 - **Limitacao:** nao descobre automaticamente um seletor novo que nao tenha sido declarado.
 - **Integracao possivel:** usar o Microsoft Copilot SDK para pedir sugestoes quando um locator falhar; chamadas ao modelo consomem uso/créditos conforme o plano.
 - **Recomendacao:** comecar em modo de sugestao e revisao humana, sanitizar os dados enviados e nunca executar uma sugestao ambigua ou uma acao critica sem validacao.

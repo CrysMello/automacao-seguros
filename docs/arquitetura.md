@@ -80,17 +80,20 @@ flowchart TB
     JSON --> ART --> GATE
 ```
 
-O runtime de self-healing é parte da execução das ações de Page Objects, mas não muda a regra de negócio:
-após timeout de visibilidade e confirmação de zero elementos no locator original, aplica o modo da política
-por operação. `desabilitada` não consulta candidatos; `diagnostica` registra a descrição estática de uma
-sugestão sem consultar ou executar seu locator; `permitida` permite avaliar candidatos declarados e só
-executa um candidato único, visível e habilitado. Na política atual, somente consulta é `permitida`.
+**Estado atual:** o ramo de self-healing no desenho representa o protótipo, não uma integração ativa nas Pages.
+As Pages não chamam o helper e não há candidatos alternativos cadastrados; os testes de seguros não fazem
+autocorreção automática. O runtime permanece congelado durante o piloto supervisionado.
 
-Cada evento é anexado ao resultado do teste. Os reporters apresentam os eventos em um agregado JSON por
-projeto e, opcionalmente, na evidência Word. No CI, os artifacts dos projetos executados são reunidos e
-validados quanto ao schema, à política vigente e à reincidência em testes distintos dentro da mesma
-execução. Em PR, os gates consideram os testes `@smoke` executados pelo workflow; não há histórico entre
-execuções.
+Se invocado explicitamente, o runtime não muda a regra de negócio: após timeout de visibilidade e confirmação
+de zero elementos no locator original, aplica o modo da política por operação. `desabilitada` não consulta
+candidatos; `diagnostica` registra a descrição estática de uma sugestão sem consultar ou executar seu locator;
+`permitida` avalia candidatos declarados e só executa um candidato único, visível e habilitado. Na política
+atual, somente consulta é `permitida`.
+
+Quando houver um evento, ele é anexado ao resultado do teste. Os reporters podem apresentá-lo em agregado
+JSON por projeto e, opcionalmente, na evidência Word. O validador de eventos verifica schema, política vigente
+e reincidência dentro do run, sem histórico entre execuções. Como as Pages atuais não invocam o runtime, os
+testes de seguros não produzem eventos de runtime neste momento.
 
 Apoio: `api/` (pré-condições e regras via backend), `data/` (massa), `config/` (ambiente e credenciais), `utils/`.
 
@@ -143,15 +146,19 @@ seu fluxo esteja implementado e validado.
 | API | Cálculo de prêmio, regras de aceitação, valor-limite (muitas combinações) | `tests/api/` |
 | UI | Jornadas críticas de cada produto/operação, bordas principais | `tests/<produto>/` |
 
-- `@smoke`: o mínimo que, se falhar, impede a entrega. Roda em todo PR.
-- `@regressao`: o restante. Roda de madrugada.
+- `@smoke`: o mínimo que, se falhar, impede a entrega.
+- `@regressao`: os demais cenários.
+
+As tags classificam os testes, mas a execução E2E atual não roda em PR nem por agendamento; veja o estado
+do workflow na seção 8.
 
 ## 6. Autenticação
 
 - `tests/auth.setup.ts` faz login uma vez por perfil e salva a sessão em `.auth/`.
 - Os projetos de produto dependem do `setup` e começam logados (`storageState`).
 - Login pela interface é testado só em `tests/login/`.
-- Credenciais: `.env.<ambiente>` local e secrets do GitHub (Environments) no CI.
+- Credenciais: `.env.<ambiente>` local; secrets do GitHub (Environments) somente quando houver workflow de
+  seguros no CI. O workflow E2E atual da demonstração Tricentis não usa credenciais da seguradora.
 
 ## 7. Massa de dados
 
@@ -168,36 +175,28 @@ Somente dados sintéticos (LGPD).
 
 ```mermaid
 flowchart TB
-    subgraph G["Gatilhos"]
-        direction LR
-        PRG["Pull request"]
-        NOI["Madrugada<br/>seg a sex, 03h"]
-        MAN["Manual<br/>Run workflow"]
-    end
-    PRG --> PAD["padroes.yml<br/>typecheck + verificar"]
-    PAD -- "falhou" --> BLQ["PR bloqueado"]
-    PRG --> DEF["e2e.yml · definir<br/>só produtos alterados"]
-    NOI --> DEF2["e2e.yml · definir<br/>todos os produtos"]
-    MAN --> DEF3["e2e.yml · definir<br/>checkboxes + tag"]
-    DEF --> MX["uma máquina por produto, em paralelo"]
-    DEF2 --> MX
-    DEF3 --> MX
-    MX --> SET["setup · login 1x, salva sessão"]
-    SET --> EX["testes<br/>PR: @smoke · madrugada: tudo · manual: tag escolhida"]
-    EX --> REL[("relatórios<br/>HTML · Allure · trace")]
-    EX -- "always()" --> ART["artifact self-healing-events-&lt;projeto&gt;"]
-    ART --> AGG["validar-self-healing<br/>roda mesmo se testes falharem"]
-    AGG --> GATE{"schema · política<br/>reincidência"}
+    PR["Pull request"] --> PAD["padroes.yml<br/>typecheck + verificar"]
+    PR --> HEAL["healer-pr-gate.yml<br/>diff rotulado"]
+    MAN["workflow_dispatch"] --> E2E["e2e.yml"]
+    E2E --> SELECT{"Automóvel selecionado?"}
+    SELECT -- sim --> AUTO["Teste da demonstração<br/>Tricentis"]
+    SELECT -- não --> SKIP["Nenhum E2E"]
+    AUTO --> REPORT["HTML · Allure · traces"]
+    AUTO --> EVENTS["self-healing-events<br/>validar no run"]
+    AUTO -. "opcional" .-> WORD["Evidência Word"]
 ```
 
 - Local: `npx playwright test --project=<produto> --grep @<operacao>`
 - CI: `.github/workflows/e2e.yml`
-  - PR: roda o `@smoke` só dos produtos alterados (tudo, se mudou código comum).
-  - Agendado: regressão completa.
-  - Manual: checkboxes por produto + ambiente + tag.
-- Cada projeto publica seu artifact de self-healing mesmo quando os testes falham. O agregador executa com
-  `always()` e valida apenas os artifacts do run atual; em PR, os gates cobrem os testes `@smoke`.
-  Não há histórico persistente entre execuções.
+  - Acionamento atual: somente `workflow_dispatch`, com opção Automóvel.
+  - Não executa E2E de seguros em PR nem em agendamento.
+  - Publica artifacts do projeto selecionado; o agregado de runtime, quando presente, é validado no mesmo run.
+- O workflow `.github/workflows/healer-pr-gate.yml` valida diffs classificados por label e não depende dos
+  artifacts E2E. A branch padrão ainda não exige esse check nem revisão humana.
+- `relatorio-<projeto>` e `self-healing-events-<projeto>` são retidos por 14 dias; `evidencias-word-<projeto>`
+  opcional, por 90 dias. Os artifacts são acessíveis a pessoas com permissão para visualizar a execução e
+  seus artifacts no GitHub. Revisores devem verificar traces, screenshots e documentos quanto a dados pessoais
+  antes de compartilhar; usar apenas evidências sanitizadas fora do run.
 
 ## 9. Uso com GitHub Copilot
 

@@ -60,6 +60,10 @@ flowchart TB
 O **spec** diz *o que* testar; o **flow** sabe a *sequência* de telas; a **page** sabe *como* interagir com cada tela.
 O que muda entre os seguros fica isolado na **Strategy** e nas **pages do produto**.
 
+**Estado atual do protótipo:** o ramo de self-healing no diagrama é conceitual. Nenhuma Page Object chama
+o helper de runtime e não há candidatos alternativos cadastrados; os testes E2E dos seguros não fazem
+autocorreção automática.
+
 O runtime só considera o self-healing depois de um timeout de visibilidade e de confirmar que o locator original
 não encontrou elementos. A política limita o comportamento por operação: `desabilitada` bloqueia o fallback;
 `diagnostica` registra uma sugestão sem consultar nem executar o candidato; `permitida` avalia os candidatos
@@ -158,16 +162,18 @@ O agente customizado `playwright-test-healer` pode ser acionado manualmente para
 uma correção em `pages/`; ele não é acionado automaticamente pelo CI e não cria comentários ou PRs. O piloto
 supervisionado ainda não foi executado.
 
-As fixtures criam o contexto por operação e o propagam explicitamente pelos flows e Page Objects. Os
-candidatos precisam ser declarados no Page Object; não há busca heurística de elementos. Ainda não há
-candidatos alternativos cadastrados nas páginas, então nenhuma ação de tela usa o self-healing. Os eventos são
-anexados ao resultado do teste. O reporter JSON grava um agregado por projeto em
-`test-results/self-healing-events.json`; para validar localmente, rode
-`npm run validar:self-healing -- test-results`. O workflow E2E atual é acionado manualmente (`workflow_dispatch`)
-e permite selecionar Automóvel; ele não executa consulta em PR. Quando executado, publica artifacts de relatório
-e de eventos por projeto, e o job de agregação valida schema, política vigente e reincidência entre testes
-distintos do mesmo run. Com
-`EVIDENCIAS=word`, cada documento inclui uma seção com as tentativas de self-healing daquele teste.
+As fixtures propagam o contexto, mas as Pages não invocam o runtime. Candidatos precisam ser declarados no
+Page Object; não há busca heurística. O reporter JSON e o validador estão disponíveis, mas as execuções atuais
+dos produtos de seguros não geram eventos de runtime porque suas Pages não chamam o helper.
+
+O workflow E2E atual é acionado manualmente (`workflow_dispatch`) e executa somente a demonstração Automóvel
+da Tricentis. Não roda testes de seguro em PR nem em agendamento. Quando executado, publica os artifacts
+`self-healing-events-<projeto>` e `relatorio-<projeto>` por 14 dias; `evidencias-word-<projeto>` é opcional
+e retido por 90 dias. O agregado de eventos pode ser validado localmente com
+`npm run validar:self-healing -- test-results`. Os artifacts ficam disponíveis na execução do workflow para
+usuários com acesso ao repositório e às Actions. QA e revisores devem inspecionar traces, screenshots e
+documentos Word quanto a dados pessoais antes de compartilhar evidências; use somente extratos sanitizados
+no PR. A evidência Word inclui tentativas de self-healing apenas quando um evento existir.
 
 ## 4. Gravar navegando na tela
 
@@ -285,40 +291,30 @@ node scripts/ajustar-agentes.mjs           # reaplica as regras do projeto nos a
 
 ```mermaid
 flowchart TB
-    subgraph G["Gatilhos"]
-        direction LR
-        PRG["Pull request"]
-        NOI["Madrugada<br/>seg a sex, 03h"]
-        MAN["Manual<br/>Run workflow"]
-    end
-    PRG --> PAD["padroes.yml<br/>typecheck + verificar"]
-    PAD -- "falhou" --> BLQ["PR bloqueado"]
-    PRG --> DEF["e2e.yml · definir<br/>só produtos alterados"]
-    NOI --> DEF2["e2e.yml · definir<br/>todos os produtos"]
-    MAN --> DEF3["e2e.yml · definir<br/>checkboxes + tag"]
-    DEF --> MX["uma máquina por produto, em paralelo"]
-    DEF2 --> MX
-    DEF3 --> MX
-    MX --> SET["setup · login 1x, salva sessão"]
-    SET --> EX["testes<br/>PR: @smoke · madrugada: tudo · manual: tag escolhida"]
-    EX --> REL[("relatórios<br/>HTML · Allure · trace")]
-    EX -- "always()" --> ART["artifact self-healing-events-&lt;projeto&gt;"]
-    ART --> AGG["validar-self-healing<br/>roda mesmo se testes falharem"]
-    AGG --> GATE{"schema · política<br/>reincidência"}
+    PR["Pull request"] --> PAD["padroes.yml<br/>typecheck + verificar"]
+    PR --> HEAL["healer-pr-gate.yml<br/>diff rotulado, leitura"]
+    MAN["workflow_dispatch"] --> E2E["e2e.yml"]
+    E2E --> SELECT{"Automóvel selecionado?"}
+    SELECT -- sim --> AUTO["Teste da demonstração<br/>Tricentis"]
+    SELECT -- não --> SKIP["Nenhum E2E"]
+    AUTO --> REPORT["HTML · Allure · traces"]
+    AUTO --> EVENTS["self-healing-events<br/>validar no run"]
+    AUTO -. "opcional" .-> WORD["Evidência Word"]
 ```
 
 `.github/workflows/padroes.yml`: `typecheck` + `verificar` em todo PR (segundos, sem acessar o sistema).
-Para bloquear merge fora do padrão: *Settings → Branches → Branch protection → Require status checks* → `padroes`.
-O job `validar-self-healing` agrega os artifacts dos projetos executados naquele workflow run; em PR, os gates
-avaliam os resultados `@smoke`. Não existe histórico persistente de reincidência entre execuções.
+`.github/workflows/healer-pr-gate.yml`: verifica o diff de PRs marcados com `healer:<operacao>`, sem depender
+de artifacts E2E. O check `Healer PR gate / Healer PR diff gate` não é obrigatório até que a proteção da
+branch seja configurada.
 
-`.github/workflows/e2e.yml`:
-- **PR**: `@smoke` apenas dos produtos alterados (tudo se mudou código comum; nada se mudou só documentação).
-- **Agendado** (03h, seg-sex): regressão completa.
-- **Manual** (*Actions → E2E Seguros → Run workflow*): ambiente, checkboxes de produto e tag.
+`.github/workflows/e2e.yml` só tem `workflow_dispatch` e a opção Automóvel; não há execução E2E em PR ou
+agendada, nem execução atual dos produtos de seguros nesse workflow. O job de validação agrega os eventos
+do run atual; não mantém histórico entre execuções. Os artifacts de eventos e relatórios são retidos por
+14 dias; a evidência Word opcional, por 90 dias.
 
-Secrets por ambiente em *Settings → Environments* (`hml`, `dev`):
-`BASE_URL`, `API_URL`, `CORRETOR_USER`, `CORRETOR_PASS`, `DEBITO_*`.
+O workflow E2E usa a URL pública da demonstração Tricentis e não está configurado com credenciais de uma
+seguradora. A execução dos specs de seguros requer um ambiente de homologação autorizado e configuração
+local/CI apropriada; não aponte esses testes para produção.
 
 ⚠️ Homologação na rede interna? Use um *self-hosted runner* (`runs-on: self-hosted`).
 
