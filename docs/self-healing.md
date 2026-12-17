@@ -6,6 +6,14 @@ O runtime deterministico de self-healing fica congelado durante o piloto. Nao at
 
 O agente customizado `playwright-test-healer`, em `.github/agents/playwright-test-healer.agent.md`, pode ser acionado manualmente no VS Code para investigar uma falha e propor uma correcao permanente em `pages/`. Ele nao e acionado automaticamente pelo CI, nao publica comentarios em PR e nao cria PRs. O piloto supervisionado ainda precisa ser executado e validado; a existencia do agente nao significa que o piloto ja ocorreu.
 
+### Resultado da verificacao do agente
+
+- Playwright instalado: `1.65.2`; o manifesto declara `^1.48.0` e o lockfile fixa `1.65.2`. Nenhuma dependencia foi atualizada.
+- `npx playwright init-agents --loop=vscode` existe e foi testado numa worktree descartavel. O comando gerou os agentes planner/generator/healer e configuracoes auxiliares, mas tambem substituiu `tests/seed.spec.ts`, removeu as regras locais dos agentes e gerou instrucoes permissivas para alterar specs/expectativas e usar `test.fixme()`. Esses arquivos gerados nao foram incorporados.
+- O VS Code instalado e `1.150.0`, acima do requisito documentado pelo Playwright para a experiencia de agentes no VS Code (`1.105`).
+- `.vscode/mcp.json` ja configura o servidor `playwright-test`; o agente existente recebeu uma lista explicita e limitada de ferramentas para leitura/pesquisa, edicao, depuracao e execucao de testes.
+- O front matter segue os campos documentados para agentes customizados do VS Code. A configuracao preserva as instrucoes de negocio do projeto; a disponibilidade visual do agente no seletor do VS Code deve ser confirmada pela equipe ao usar o workspace.
+
 ## Pergunta inicial: "O self-healing vai utilizar tokens?"
 
 **O self-healing atualmente implementado nao chama um modelo de IA e, portanto, nao consome tokens de IA.** Ela usa verificacoes deterministicas do Playwright para testar locators que ja foram declarados no codigo. Essas verificacoes nao fazem uma chamada ao Copilot, OpenAI ou outro provedor de modelos.
