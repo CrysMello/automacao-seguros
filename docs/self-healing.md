@@ -26,6 +26,14 @@ A politica canonica define `healer.permissao` independentemente do `modo` do run
 | Emissao | `desabilitada` | Nao propor patch. Pagamento herda esta permissao. |
 | Cancelamento | `desabilitada` | Nao propor patch. |
 
+### Gate de diff dos PRs do Healer
+
+O workflow `.github/workflows/healer-pr-gate.yml` executa em todo evento de PR e nao depende de artifacts E2E. Usa `pull_request_target` com permissoes somente de leitura, faz checkout da base confiavel e trata o diff do PR como dados; nao executa codigo do PR. PRs marcados com `healer:<operacao>` sao comparados com a base usando o diff Git com deteccao de renomeacao. O script valida a politica canonica, permite somente modificacoes em Pages TypeScript existentes, avalia os caminhos antigo e novo e bloqueia Pages sem mapeamento ou compartilhadas com qualquer operacao sem permissao `permitida`.
+
+O mapeamento confiavel esta em `.github/healer-page-operations.json`, lido da base do PR; atualmente apenas `pages/common/ConsultaApolicePage.ts` esta mapeada para `consulta`. O label `healer:consulta` identifica a operacao no evento do GitHub. Branches com prefixo `healer/` sem esse label falham; o nome da branch nunca e a unica prova de autorizacao. Use o template `.github/PULL_REQUEST_TEMPLATE/healer.md`.
+
+O check estavel e `Healer PR gate / Healer PR diff gate`. O gate nao aprova merge nem substitui revisao humana. A branch padrao `main` ainda nao tem protecao configurada e nao existe CODEOWNERS; exigir o check, revisao humana e definir os responsaveis precisa ser configurado no GitHub por um administrador. O label `healer:consulta` tambem precisa ser criado no repositorio. Essas configuracoes externas nao sao feitas pelo commit local.
+
 ## Pergunta inicial: "O self-healing vai utilizar tokens?"
 
 **O self-healing atualmente implementado nao chama um modelo de IA e, portanto, nao consome tokens de IA.** Ela usa verificacoes deterministicas do Playwright para testar locators que ja foram declarados no codigo. Essas verificacoes nao fazem uma chamada ao Copilot, OpenAI ou outro provedor de modelos.
