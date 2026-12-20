@@ -286,6 +286,8 @@ node scripts/ajustar-agentes.mjs           # reaplica as regras do projeto nos a
 - O campo `model:` dos agentes pode ser trocado por um modelo liberado na empresa (ou removido).
 - Copilot coding agent (nuvem): `.github/workflows/copilot-setup-steps.yml` prepara a máquina;
   os secrets ficam no environment `copilot`. Só funciona se a homologação for acessível pela internet.
+  O caminho B permanece **não aprovado** até conclusão do piloto e das aprovações de segurança e dados
+  (ver [ADR-010](docs/adr/010-decisao-expansao-healer.md)).
 
 ## 9. CI (GitHub Actions)
 

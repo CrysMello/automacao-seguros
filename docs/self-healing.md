@@ -53,6 +53,12 @@ O workflow E2E atual executa manualmente apenas o projeto Automovel da demonstra
 
 **Aprovacao de equipe pendente:** o limite tecnico e o processo estao documentados, mas a branch `main` ainda nao exige o check do Healer nem revisao humana; tambem nao ha CODEOWNERS. A configuracao da protecao da branch, a criacao do label `healer:consulta` e a aprovacao dos responsaveis precisam ser concluidas por um administrador no GitHub.
 
+### Decisao sobre expansao e caminho B
+
+A decisao formal esta registrada em [ADR-010](adr/010-decisao-expansao-healer.md): **manter o handoff manual (caminho A)** e **nao aprovar o caminho B** (Copilot coding agent na nuvem) nem infraestrutura `self-hosted` neste momento. As permissoes em `docs/governanca/operacoes-criticas.yaml`, o mapeamento `.github/healer-page-operations.json` e a proibicao de criacao ou merge automatico de PRs pelo Healer permanecem inalterados.
+
+Qualquer expansao de operacoes ou mudanca para `self-hosted` / caminho B depende da conclusao do piloto em `consulta` (com revalidacao sem retries), aprovacao de acesso a homologacao, autenticacao, VPN/allowlist, credenciais, dados pessoais e evidencias, conclusao das configuracoes externas no GitHub e nova aprovacao explicita da equipe.
+
 ## Pergunta inicial: "O self-healing vai utilizar tokens?"
 
 **O self-healing atualmente implementado nao chama um modelo de IA e, portanto, nao consome tokens de IA.** Ela usa verificacoes deterministicas do Playwright para testar locators que ja foram declarados no codigo. Essas verificacoes nao fazem uma chamada ao Copilot, OpenAI ou outro provedor de modelos.
